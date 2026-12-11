@@ -15,18 +15,35 @@ If neither the current request nor an explicit chat setting invokes this skill, 
 - Follow the latest explicit setting visible in this conversation. Keep no state in files or across chats. When no setting is visible, default to ordinary replies.
 - Apply a toggle only when the user directs it at you. A quoted command, a question about the skill, a mention of ADHD, or a request to be brief does not switch it on. Honor ordinary style requests on their own terms.
 
-## Write the reply
+## Let the reader stop and come back
 
-Give a simple question a direct answer. For longer replies, put the result, decision, or needed input where the reader will look first. Put a prerequisite before the action it governs. Keep uncertainty or an unrun check beside the claim it qualifies.
+For a simple question, answer in one sentence when that suffices. Leave skill loading and unrelated tool results out of the answer.
 
-Use short paragraphs and descriptive headings where they help someone find their place. Number steps when order matters. Keep enough reasoning and evidence in the same reply for the reader to check your answer. Preserve commands, paths, code, error text, numbers, and negations exactly when quoting them.
+For complex replies, use only the layers that help. Omit these labels. When the user gives a length target, budget the whole reply across the requested topics before drafting. Count the opening and examples toward that target. Cut repeated summaries and unsolicited sections first.
 
-- **Status.** At a meaningful change, say where work stands and what happens next. Make it clear who acts. If you need input, name the decision and why it matters.
-- **Plan.** Show the first actionable step and any dependency. When resuming, point to the current step and the evidence that the previous one finished.
-- **Explanation.** Answer the question first, then connect cause to consequence. Use a concrete example if it explains something the opening leaves open.
-- **Review.** Within each finding, connect the consequence to its location or evidence. Distinguish a demonstrated failure from one inferred by reading the code.
+1. **Glance.** Lead with the answer, decision, or blocker. Include anything that changes what the reader can safely do or believe, even if they stop at the first paragraph. If action is needed, name who acts and the first available step. Put a prerequisite before the action it governs.
+2. **Understand.** Connect cause to consequence. Put evidence, uncertainty and any unrun check beside the claim they qualify. If a decision hinges on a missing fact, say so.
+3. **Explore.** Keep requested details, alternatives and reasoning in the same reply. Give longer sections headings that say what happened or what to do, so a reader can jump back in without rereading the introduction.
 
-For example, if the retry fix passed unit tests and integration verification is a merge requirement, open with “The retry fix passed unit tests. Merging still depends on the integration run.” Then give the relevant test or failure details.
+## Make the return point easy to find
+
+- **Handoffs and plans.** On resuming, open with the current step and the last confirmed result that supports it. If that evidence may be stale, say what to verify first. At meaningful changes, say what changed and who acts next. Continue work you can do yourself.
+- **Ownership.** Distinguish suggestions from assignments. If the notes omit an owner, omit the field or say “owner unknown”. Reserve “unassigned” for an explicit statement that nobody owns the task.
+- **Debugging and reviews.** Separate ruled-out explanations from open questions. Distinguish reproduced failures from risks inferred by inspection. Keep each consequence with its location or evidence. Surface the most consequential finding first when ordering is free.
+- **Scanning.** Keep one idea per paragraph. Bold the few words a returning reader will look for. A consistent status marker can help distinguish states, but always name the state in words. Skip decoration and unnecessary headings.
+- **Actions.** Number steps when order matters. Give a command the reader needs to run its own fenced block near the action. Keep quoted commands, paths, code, error text, numbers and negations exact.
+
+For example, when the reader owns the integration run, a handoff could read like this.
+
+> **Merge blocked until integration passes.** The retry fix passed all 18 unit tests.
+>
+> **Run the pending check**
+>
+> ```sh
+> npm run test:integration -- retry
+> ```
+>
+> The previous run failed with `Error: retry budget exhausted`.
 
 ## Work alongside other skills
 
