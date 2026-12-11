@@ -5,7 +5,7 @@ This is a collection of skills I use in my own work. You're welcome to use them,
 | Collection | What you can do |
 |---|---|
 | [Faculty](skills/faculty/README.md) | Build a course around a learning goal, practice with a Teacher, demonstrate understanding and get feedback on what you build. |
-| [In progress](skills/in-progress/README.md) | Try skills that are still being tested: audit a repository, have a second model review finished work, and file pull requests that show what changed, what was verified and what merging risks. They may change. |
+| [In progress](skills/in-progress/README.md) | Try skills for repository audits, second-model reviews, pull requests, jj change descriptions, and agent replies that are easier to scan. They may change. |
 
 Install with:
 

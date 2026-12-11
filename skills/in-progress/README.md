@@ -8,6 +8,7 @@ Skills that are still being tried out on real work. Each one is independent: ins
 | [request-review](request-review/SKILL.md) | A second model reviews a finished task or a whole change and only reports. Each author, you included, answers the findings on their own part (fixed, intentional or declined), and you get a report of what is still open. |
 | [file-pr](file-pr/SKILL.md) | Writes a pull request that says why the change exists, shows what changed, lists what was and was not verified, and states the merge risk. |
 | [jj-commit-message](jj-commit-message/SKILL.md) | Writes the description for one jj change from its diff: a title in the repository's convention and a body only when the reason is not obvious. It says when a change should be split. |
+| [reading-format](reading-format/SKILL.md) | Puts the answer and any decision-changing caveat together, with a place to resume longer tasks. Invoke it for one reply or turn it on for the chat. |
 
 ## Install
 
@@ -18,6 +19,16 @@ npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --s
 Choose the tools you use when prompted. Add `-g` to install for every project instead of the current one.
 
 `audit`, `request-review` and `jj-commit-message` run only when you invoke them by name. How you do that depends on the tool: for example `/request-review` in Claude Code and `/skill:request-review` in Pi. `file-pr` can also be started by the agent when you ask it to file a pull request.
+
+### Try reading-format locally
+
+From the project where you want to try the skill, point the installer at your local checkout. Replace the example path with yours.
+
+```sh
+npx skills@latest add /path/to/skills --skill reading-format
+```
+
+In Codex, try `$reading-format What still blocks this merge?` for one reply. Use `$reading-format on` to keep the preference for this chat, and `$reading-format off` to end it. Other hosts use their own skill selector. The chat preference lasts while the host retains the instruction in context.
 
 ## jj-commit-message from the terminal
 
@@ -44,7 +55,7 @@ In `request-review` the reviewer needs no skill of its own: the brief it receive
 
 ## What has and has not been tried
 
-Each skill has been run on test repositories built for the purpose. None has been used on real work yet, and that is what this collection is waiting for.
+The skills have been exercised on test repositories. Trials on real work are still ahead.
 
 ## Rules for a skill in this collection
 
