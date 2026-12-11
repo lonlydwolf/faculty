@@ -42,7 +42,7 @@
         "./request-review",
         "./file-pr",
         "./jj-commit-message",
-        "./reading-format"
+        "./at-a-glance"
       ]
     }
   ]

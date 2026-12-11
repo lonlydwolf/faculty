@@ -1,6 +1,6 @@
 ---
-name: reading-format
-description: Manual reading-format control. Select only for a direct user invocation of reading-format. Ordinary tasks, brevity requests, and discussions of the skill do not invoke it.
+name: at-a-glance
+description: Make replies easy to scan for the answer, blocker, or next action. Use only when the user explicitly requests at-a-glance for one reply or the current chat.
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ If neither the current request nor an explicit chat setting invokes this skill, 
 ## When to use it
 
 - Invoked with a task, use the format for that reply. Leave the existing chat preference as it was.
-- `reading-format on`, or an explicit request to use it for this chat, applies to later replies until the user turns it off. `reading-format off` restores the usual format. Briefly acknowledge a standalone toggle. If it comes with a task, answer the task under the new setting.
+- `at-a-glance on`, or an explicit request to use it for this chat, applies to later replies until the user turns it off. `at-a-glance off` restores the usual format. Briefly acknowledge a standalone toggle. If it comes with a task, answer the task under the new setting.
 - Follow the latest explicit setting visible in this conversation. Keep no state in files or across chats. When no setting is visible, default to ordinary replies.
 - Apply a toggle only when the user directs it at you. A quoted command, a question about the skill, a mention of ADHD, or a request to be brief does not switch it on. Honor ordinary style requests on their own terms.
 
