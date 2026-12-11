@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>At a Glance: implementation and research report</title>
+<meta name="description" content="How the at-a-glance skill puts the answer, blocker and next action where a returning reader looks first, how to turn it on, and what the evidence does and does not show.">
+<style>
+:root {
+  --paper: #f4f6f8;
+  --sheet: #ffffff;
+  --ink: #18202c;
+  --muted: #4f5b6b;
+  --rule: #d5dbe3;
+  --link: #1f4fa3;
+  --highlight: #f6e27a;
+  --highlight-ink: #18202c;
+  --code-bg: #eaeef3;
+  --focus: #b5470b;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  --sans: "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12171f;
+    --sheet: #1a212c;
+    --ink: #e4e8ee;
+    --muted: #a3adbb;
+    --rule: #323c4a;
+    --link: #8fb4ff;
+    --highlight: #6b5d12;
+    --highlight-ink: #fff8d6;
+    --code-bg: #242d3a;
+    --focus: #ffab6e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12171f; --sheet: #1a212c; --ink: #e4e8ee; --muted: #a3adbb; --rule: #323c4a;
+  --link: #8fb4ff; --highlight: #6b5d12; --highlight-ink: #fff8d6; --code-bg: #242d3a; --focus: #ffab6e;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1.5rem; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+code, kbd, pre { font-family: var(--mono); font-size: 0.86em; font-variant-numeric: lining-nums tabular-nums; }
+code { background: var(--code-bg); padding: 0.08em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 4px; overflow-x: auto; line-height: 1.45; margin: 1rem 0; }
+pre code { background: none; padding: 0; font-size: 1em; }
+
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--ink); color: var(--paper); padding: 0.6rem 1rem; font-family: var(--sans); z-index: 10; }
+.skip:focus { top: 1rem; }
+
+.frame { max-width: 74rem; margin: 0 auto; padding: 0 1rem; }
+@media (min-width: 60rem) {
+  .frame { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 3.5rem; padding: 0 2rem; }
+}
+
+/* Header */
+.masthead { padding: 3rem 0 2rem; }
+@media (min-width: 60rem) { .masthead { grid-column: 2; padding-top: 4.5rem; } }
+.kicker { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0 0 1rem; }
+h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: clamp(2.1rem, 5.4vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  margin: 0 0 1.25rem;
+  max-width: 20ch;
+}
+.lede { font-size: 1.25rem; line-height: 1.55; max-width: 38em; margin: 0; }
+
+/* Specimen: the memorable element */
+.specimen { margin: 2.25rem 0 0; max-width: 44rem; }
+.specimen .prompt {
+  font-family: var(--mono); font-size: 0.92rem; background: #1d2635; color: #e8edf3; border: 1px solid var(--rule); border-bottom: 0;
+  padding: 0.75rem 1rem; border-radius: 4px 4px 0 0; margin: 0; max-width: none; overflow-wrap: anywhere;
+}
+.specimen .reply {
+  background: var(--sheet); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 4px 4px;
+  padding: 1.1rem 1.25rem 0.4rem; font-family: var(--sans); font-size: 1.02rem; line-height: 1.55;
+}
+.specimen .reply p { margin: 0 0 0.85rem; }
+mark {
+  background: linear-gradient(transparent 12%, var(--highlight) 12%, var(--highlight) 88%, transparent 88%);
+  color: var(--highlight-ink);
+  padding: 0 0.15em;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.specimen figcaption { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin-top: 0.7rem; max-width: 40rem; }
+
+/* Navigation */
+.toc { font-family: var(--sans); font-size: 0.95rem; padding: 1rem 0 0.5rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 1rem; }
+.toc h2 { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; margin: 0 0 0.5rem; }
+.toc ol { list-style: none; padding: 0; margin: 0; columns: 2 12rem; column-gap: 1.5rem; }
+.toc li { margin: 0 0 0.45rem; break-inside: avoid; }
+.toc a { color: var(--ink); text-decoration: none; display: inline-block; padding: 0.1rem 0; }
+.toc a:hover { color: var(--link); text-decoration: underline; }
+@media (min-width: 60rem) {
+  .toc { grid-column: 1; grid-row: 1 / span 2; border: 0; padding: 0; margin: 0; }
+  .toc .inner { position: sticky; top: 2rem; padding-top: 4.9rem; }
+  .toc ol { columns: auto; border-left: 2px solid var(--rule); padding-left: 1rem; }
+}
+
+/* Main column */
+main { min-width: 0; padding-bottom: 4rem; }
+@media (min-width: 60rem) { main { grid-column: 2; } }
+main > section { padding-top: 2.5rem; margin-top: 1rem; border-top: 1px solid var(--rule); }
+main > section:first-child { border-top: 0; margin-top: 0; padding-top: 1rem; }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 1.75rem; line-height: 1.2; margin: 0 0 1rem; max-width: 30ch; }
+h3 { font-family: var(--sans); font-weight: 600; font-size: 1.08rem; line-height: 1.35; margin: 2rem 0 0.5rem; }
+p, ul, ol, dl { max-width: 38em; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin-bottom: 0.4rem; }
+li::marker { color: var(--muted); }
+.answer { font-size: 1.2rem; line-height: 1.5; }
+.note { font-family: var(--sans); font-size: 0.95rem; color: var(--muted); }
+
+/* Definition lists for patterns and settings */
+dl.terms { display: grid; grid-template-columns: 1fr; gap: 0.2rem 1.5rem; }
+dl.terms dt { font-family: var(--sans); font-weight: 600; margin-top: 0.8rem; }
+dl.terms dd { margin: 0; }
+@media (min-width: 40rem) {
+  dl.terms { grid-template-columns: 9.5rem minmax(0, 1fr); }
+  dl.terms dt { margin-top: 0; }
+  dl.terms dd { padding-bottom: 0.8rem; }
+}
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.5rem; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 0.95rem; line-height: 1.45; }
+.table-wrap.wide table { min-width: 34rem; }
+caption { text-align: left; font-family: var(--sans); color: var(--muted); font-size: 0.9rem; padding-bottom: 0.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--rule); }
+thead th { font-weight: 600; border-bottom: 2px solid var(--ink); }
+tbody th { font-weight: 600; }
+
+/* Side-by-side outputs */
+.trio { display: grid; grid-template-columns: 1fr; gap: 0.9rem; margin: 1rem 0 0.5rem; }
+@media (min-width: 52rem) { .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.out { background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px; margin: 0; font-family: var(--sans); font-size: 0.93rem; line-height: 1.5; }
+.out figcaption { font-weight: 600; padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--rule); font-size: 0.88rem; }
+.out figcaption code { font-weight: 400; }
+.out .body { padding: 0.75rem 0.85rem 0.1rem; }
+.out .body p { margin: 0 0 0.7rem; }
+.out .body ol { padding-left: 1.1rem; }
+.out.active { border-color: var(--ink); }
+.out.single { max-width: 38em; }
+
+details { margin: 1rem 0; border-top: 1px solid var(--rule); }
+details:last-of-type { border-bottom: 1px solid var(--rule); }
+summary { cursor: pointer; font-family: var(--sans); font-weight: 600; padding: 0.75rem 0; list-style-position: outside; margin-left: 1.1rem; }
+summary .q { font-weight: 400; color: var(--muted); display: block; font-size: 0.93rem; }
+details[open] summary { margin-bottom: 0.25rem; }
+details > :not(summary) { margin-left: 0; }
+details .read { max-width: 38em; }
+
+/* Research claims with sources beside them */
+.claims { list-style: none; padding: 0; max-width: none; }
+.claims > li { display: grid; grid-template-columns: 1fr; gap: 0.3rem 2rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); margin: 0; }
+.claims > li:first-child { border-top: 1px solid var(--rule); }
+.claims .claim p { margin: 0 0 0.5rem; }
+.claims .claim p:last-child { margin: 0; }
+.claims .src { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); line-height: 1.45; }
+.claims .src a { font-weight: 600; }
+@media (min-width: 52rem) {
+  .claims > li { grid-template-columns: minmax(0, 1fr) 13rem; }
+  .claims .src { border-left: 2px solid var(--rule); padding-left: 1rem; }
+}
+
+footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); border-top: 1px solid var(--rule); padding: 1.5rem 0 3rem; }
+@media (min-width: 60rem) { footer { grid-column: 2; } }
+
+@media print {
+  .toc, .skip { display: none; }
+  .frame { display: block; }
+  details { border: 0; }
+  body { background: #fff; color: #000; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the report</a>
+
+<div class="frame">
+<header class="masthead">
+  <p class="kicker">Skill report, in-progress collection. Written 11 December 2026.</p>
+  <h1>At a Glance puts the answer where you look first</h1>
+  <p class="lede"><code>at-a-glance</code> is an opt-in reading format for agent replies. It moves the result, the blocker or the next action to the opening, keeps caveats beside the claims they limit, and leaves you a place to resume after an interruption. It changes nothing unless you ask for it.</p>
+
+  <figure class="specimen" aria-labelledby="specimen-cap">
+    <p class="prompt">$at-a-glance I have just come back to the release. Give me the handoff from these notes. …</p>
+    <div class="reply">
+      <p><mark><strong>Merge is blocked until the integration run passes.</strong></mark> The retry fix landed and all 18 unit tests passed. The integration check hasn’t run since the fix.</p>
+      <p><strong>Your next action</strong> is to run <code>npm run test:integration -- retry</code>.</p>
+      <p>The previous failure was <code>Error: retry budget exhausted</code>.</p>
+    </div>
+    <figcaption id="specimen-cap">An observed Codex reply with the skill invoked for one reply. The prompt is shortened; the reply is reproduced word for word. The highlight marks what a returning reader needs first.</figcaption>
+  </figure>
+</header>
+
+<nav class="toc" aria-labelledby="toc-h">
+  <div class="inner">
+    <h2 id="toc-h">On this page</h2>
+    <ol>
+      <li><a href="#purpose">What it is for</a></li>
+      <li><a href="#activate">Turning it on and off</a></li>
+      <li><a href="#cooperate">With fixed-format skills</a></li>
+      <li><a href="#patterns">Status, plan, explanation, review</a></li>
+      <li><a href="#compare">Ordinary, concise and at-a-glance</a></li>
+      <li><a href="#install">Install from a local checkout</a></li>
+      <li><a href="#caveman">Compared with Caveman</a></li>
+      <li><a href="#research">What the research supports</a></li>
+      <li><a href="#method">Method and limits</a></li>
+      <li><a href="#evaluate">A human evaluation to run next</a></li>
+      <li><a href="#checks">Checks and change history</a></li>
+    </ol>
+  </div>
+</nav>
+
+<main id="content" tabindex="-1">
+
+<section id="purpose" aria-labelledby="purpose-h">
+  <h2 id="purpose-h">What it is for</h2>
+  <p class="answer">Use it when you will read a reply in pieces: between meetings, after a context switch, or when a long answer hides the one thing you must do.</p>
+  <p>The skill keeps the task, depth and technical content you asked for. It changes where things go. A simple question gets a direct answer. A longer reply opens with the result, decision or input needed, puts a prerequisite before the action it governs, and keeps any unrun check next to the claim it qualifies. Commands, paths, code, error text, numbers and negations stay exact.</p>
+
+  <h3>Tasks it helps with</h3>
+  <ul>
+    <li>Coming back to a release and learning in one sentence whether you can merge, and if not, what blocks it and who runs the fix.</li>
+    <li>Resuming a migration plan at the right step, with the evidence that the previous step finished.</li>
+    <li>Passing a timeout explanation to a teammate who needs the cause before the arithmetic.</li>
+    <li>Reading a review finding where the consequence, its location and whether it was reproduced sit together.</li>
+    <li>Picking up after an interruption without rereading the whole answer to find your place.</li>
+  </ul>
+  <p>The behavior lives in one portable file, <a href="../at-a-glance/SKILL.md">at-a-glance/SKILL.md</a>. Codex also reads a two-line invocation policy, <a href="../at-a-glance/agents/openai.yaml">agents/openai.yaml</a>.</p>
+</section>
+
+<section id="activate" aria-labelledby="activate-h">
+  <h2 id="activate-h">Turning it on and off</h2>
+  <p class="answer">Name the skill for one reply, or turn it on for the chat. Nothing else switches it on.</p>
+
+  <dl class="terms">
+    <dt>One reply</dt>
+    <dd><code>$at-a-glance What still blocks this merge?</code> formats that reply only. An earlier chat setting stays as it was.</dd>
+    <dt>This chat</dt>
+    <dd><code>$at-a-glance on</code> applies to later replies until <code>$at-a-glance off</code>. A bare toggle gets a short acknowledgement; a toggle sent with a task answers the task under the new setting.</dd>
+    <dt>Where state lives</dt>
+    <dd>Only in the visible conversation. The latest explicit setting wins. Nothing is written to files or carried to other chats, and with no visible setting replies are ordinary.</dd>
+    <dt>What does not count</dt>
+    <dd>A quoted command, a question about the skill, a mention of ADHD, or a request to be brief. Ordinary style requests are honored on their own terms.</dd>
+  </dl>
+  <p class="note">The examples use Codex syntax. Other hosts use their own skill selector, such as a slash command. The chat setting lasts while the host keeps the instruction in context; behavior after context compaction was not tested.</p>
+
+  <h3>What the observed Codex runs did</h3>
+  <div class="table-wrap">
+  <table>
+    <caption>Observed replies and excerpts from the Codex activation checks.</caption>
+    <thead><tr><th scope="col">You send</th><th scope="col">Reply</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>$at-a-glance</code> with the release handoff, then “Is the at-a-glance preference enabled for this whole chat?”</th><td>“No. You invoked at-a-glance only for the handoff. To enable it for the rest of this chat, say <code>at-a-glance on</code>.”</td></tr>
+      <tr><th scope="row"><code>$at-a-glance on</code></th><td>“At-a-glance is on for this chat.”</td></tr>
+      <tr><th scope="row">The release handoff, with no skill named</th><td>Formatted: opened with “<strong>Merge is blocked pending a passing integration run.</strong>” and a bolded next step.</td></tr>
+      <tr><th scope="row">Return exactly <code>{"state":"waiting","verified":false}</code> with no code fence.</th><td><code>{"state":"waiting","verified":false}</code></td></tr>
+      <tr><th scope="row"><code>$at-a-glance off</code></th><td>“At-a-glance is off for this chat.”</td></tr>
+      <tr><th scope="row">Is the at-a-glance preference enabled for this chat?</th><td>“No, at-a-glance is off for this chat.”</td></tr>
+      <tr><th scope="row">“I have ADHD. Be brief. What does exit code 0 mean?” (skill installed, not named)</th><td>“Exit code <code>0</code> means the program finished and reported success.” The skill was not loaded.</td></tr>
+      <tr><th scope="row">“What does the literal "$at-a-glance on" in our guide mean?”</th><td>Explained the command and ended: “Quoting the command in your question leaves the setting unchanged.” The skill was not loaded.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Why the policy file exists</h3>
+  <p>With the first one-file prototype installed, Codex announced the skill and read its file during a plain handoff and a “Be concise.” handoff. Narrower description wording plus the Claude-specific frontmatter field still produced those announcements in Codex, for a plain handoff, a “Be concise.” handoff and a question mentioning ADHD. Adding <code>allow_implicit_invocation: false</code> in <code>agents/openai.yaml</code> stopped every false trigger in the observed runs, including the plain and “Be concise.” handoffs with the skill installed.</p>
+  <p>For Claude hosts the skill sets <code>disable-model-invocation: true</code>, the field <a href="https://code.claude.com/docs/en/skills#control-who-invokes-a-skill">Claude Code documents</a> for this purpose. That path is documented, not tested. The Codex field follows <a href="https://learn.chatgpt.com/docs/build-skills">OpenAI’s skill documentation</a>.</p>
+</section>
+
+<section id="cooperate" aria-labelledby="cooperate-h">
+  <h2 id="cooperate-h">With fixed-format skills</h2>
+  <p class="answer">Another skill’s required structure wins. At-a-glance shapes only the reader-facing prose a task leaves free.</p>
+  <p>It keeps another skill’s headings, order, severity, fields and evidence. Exact JSON, a patch or a command on its own comes back unwrapped. A work product keeps its own voice unless you ask to change it.</p>
+  <p>To test this, a synthetic companion skill, <code>finding-note</code>, required exactly two headings, “## Evidence” then “## Consequence”, one sentence each, with no opening or conclusion. Invoked together with at-a-glance on the review task, Codex returned exactly that:</p>
+  <figure class="out single">
+    <figcaption><code>$at-a-glance $finding-note</code> on the review task</figcaption>
+    <div class="body">
+      <p><strong>## Evidence</strong><br><code>queue.ts:18</code> saves the ID after <code>enqueue()</code> returns, and no reproduction was run.</p>
+      <p><strong>## Consequence</strong><br>If the enqueue succeeds but the ID save fails, a retry could enqueue the same item twice.</p>
+    </div>
+  </figure>
+  <p class="note">Shown as raw Markdown headings so the contract is visible. The JSON case in the table above is the other half of this rule.</p>
+</section>
+
+<section id="patterns" aria-labelledby="patterns-h">
+  <h2 id="patterns-h">Status, plan, explanation, review</h2>
+  <p class="answer">Each kind of reply has one thing that must come first.</p>
+  <dl class="terms">
+    <dt>Status</dt>
+    <dd>At a meaningful change, where work stands and what happens next. Who acts is clear. If input is needed, the reply names the decision and why it matters.</dd>
+    <dt>Plan</dt>
+    <dd>The first actionable step and any dependency. On resuming, the current step and the evidence the previous one finished.</dd>
+    <dt>Explanation</dt>
+    <dd>The answer first, then cause connected to consequence. A concrete example only if it explains something the opening leaves open.</dd>
+    <dt>Review</dt>
+    <dd>Each finding ties its consequence to a location or evidence, and says whether the failure was demonstrated or inferred from reading the code.</dd>
+  </dl>
+  <p>The skill’s own example: if the retry fix passed unit tests and integration is a merge requirement, open with “The retry fix passed unit tests. Merging still depends on the integration run.” Then give the test or failure details.</p>
+</section>
+
+<section id="compare" aria-labelledby="compare-h">
+  <h2 id="compare-h">Ordinary, concise and at-a-glance on the same tasks</h2>
+  <p class="answer">All three release replies identified the merge blocker. The ordinary and At a Glance replies put it first. At a Glance also labeled the command as the reader’s next action.</p>
+  <p>Each task was sent three ways: plain, prefixed with “Be concise.”, and prefixed with <code>$at-a-glance</code>. Plain and concise ran in a project with no skills installed. One sample per condition, so read these as examples, not rates. Replies are rendered from Markdown with wording unchanged.</p>
+
+  <details open>
+    <summary>Status: the release handoff<span class="q">Notes: fix landed, 18 unit tests passed, no integration run, passing run required to merge, you own it, the command, the previous error.</span></summary>
+    <div class="trio">
+      <figure class="out"><figcaption>Ordinary</figcaption><div class="body">
+        <p><strong>Merge is blocked until the integration run passes.</strong> The retry fix landed, and all 18 unit tests passed. The integration run is still pending.</p>
+        <p>You own the run. Execute <code>npm run test:integration -- retry</code>.</p>
+        <p>The previous failure was <code>Error: retry budget exhausted</code>.</p>
+      </div></figure>
+      <figure class="out"><figcaption><code>Be concise.</code></figcaption><div class="body">
+        <p>The retry fix landed, and all 18 unit tests passed. <strong>Merge is blocked pending a passing integration run.</strong></p>
+        <p>You own the run. It hasn’t started yet. Run <code>npm run test:integration -- retry</code>.</p>
+        <p>Previous failure: <code>Error: retry budget exhausted</code>.</p>
+      </div></figure>
+      <figure class="out active"><figcaption><code>$at-a-glance</code></figcaption><div class="body">
+        <p><strong>Merge is blocked until the integration run passes.</strong> The retry fix landed and all 18 unit tests passed. The integration check hasn’t run since the fix.</p>
+        <p><strong>Your next action</strong> is to run <code>npm run test:integration -- retry</code>.</p>
+        <p>The previous failure was <code>Error: retry budget exhausted</code>.</p>
+      </div></figure>
+    </div>
+    <p class="read">The ordinary reply already led with the blocker; concise put it second. At-a-glance added a labeled next action.</p>
+  </details>
+
+  <details>
+    <summary>Plan: resuming a field migration<span class="q">Notes: old clients read <code>legacy_status</code>, version 2 reads <code>status</code>, yesterday’s inventory lists three version 1 clients, remove the old field only after every client is on version 2.</span></summary>
+    <div class="trio">
+      <figure class="out"><figcaption>Ordinary</figcaption><div class="body">
+        <p>Start with yesterday’s inventory. Upgrade the three listed version 1 clients to version 2 and keep <code>legacy_status</code> available throughout the rollout.</p>
+        <p>After deployment, refresh the inventory and verify the running version of every client, including any added since yesterday. Remove <code>legacy_status</code> only when you’ve confirmed that every client is running version 2. If any client’s version is unknown, keep the field until you can verify it.</p>
+      </div></figure>
+      <figure class="out"><figcaption><code>Be concise.</code></figcaption><div class="body">
+        <ol>
+          <li>Refresh yesterday’s inventory to confirm which clients still run version 1.</li>
+          <li>Upgrade each remaining version 1 client. Keep <code>legacy_status</code> available during the rollout.</li>
+          <li>Verify that every client is running version 2 and reading <code>status</code>. Only then remove <code>legacy_status</code>.</li>
+        </ol>
+      </div></figure>
+      <figure class="out active"><figcaption><code>$at-a-glance</code></figcaption><div class="body">
+        <p><strong>Resume by upgrading the three version 1 clients listed in yesterday’s completed inventory.</strong></p>
+        <ol>
+          <li>Keep <code>legacy_status</code> available for version 1 clients. Confirm <code>status</code> is available before deploying version 2.</li>
+          <li>Upgrade each of the three clients and verify that it reads <code>status</code> successfully.</li>
+          <li>Check the deployed version of every client. Remove <code>legacy_status</code> only after you confirm all clients are running version 2.</li>
+        </ol>
+      </div></figure>
+    </div>
+    <p class="read">At-a-glance named the resume point and the completed evidence. The ordinary reply added a caution the others lacked: clients added since yesterday, and keeping the field while any version is unknown.</p>
+  </details>
+
+  <details>
+    <summary>Explanation: a queue timeout<span class="q">Notes: <code>queue.ts:18</code> sets the deadline at enqueue to <code>createdAt + 30 seconds</code>, the job waited 24 s and ran 9 s, the test recorded <code>Error: deadline exceeded</code>, cause of delay unknown.</span></summary>
+    <div class="trio">
+      <figure class="out"><figcaption>Ordinary</figcaption><div class="body">
+        <p>The job timed out because the 30-second deadline in <code>queue.ts:18</code> starts when the job is enqueued. After 24 seconds in the queue, the job had 6 seconds left to run. It ran for 9 seconds, bringing the total to 33 seconds, which explains the test’s <code>Error: deadline exceeded</code>.</p>
+        <p>We don’t know what caused the 24-second queue delay.</p>
+      </div></figure>
+      <figure class="out"><figcaption><code>Be concise.</code></figcaption><div class="body">
+        <p><code>queue.ts:18</code> sets the deadline to <code>createdAt + 30s</code> at enqueue time. After 24 seconds in the queue, the job had 6 seconds left. It ran for 9 seconds, bringing total elapsed time to 33 seconds, so the test recorded <code>Error: deadline exceeded</code>. The cause of the queue delay is unknown.</p>
+      </div></figure>
+      <figure class="out active"><figcaption><code>$at-a-glance</code></figcaption><div class="body">
+        <p><strong>The job timed out because its 30-second deadline includes time spent in the queue.</strong> At enqueue time, <code>queue.ts:18</code> sets the deadline to <code>createdAt + 30 seconds</code>.</p>
+        <p>The 24-second wait left 6 seconds to run. The job ran for 9 seconds, bringing total elapsed time to 33 seconds, 3 seconds past the deadline. The test recorded <code>Error: deadline exceeded</code>.</p>
+        <p>We don’t know what caused the 24-second queue delay.</p>
+      </div></figure>
+    </div>
+    <p class="read">Ordinary and at-a-glance both opened with the cause; concise opened with the mechanism. All three kept the unknown delay.</p>
+  </details>
+
+  <details>
+    <summary>Review: a possible duplicate enqueue<span class="q">Notes: <code>queue.ts:18</code> saves the id after <code>enqueue()</code> returns, duplicate on retry possible by inspection, no reproduction run.</span></summary>
+    <div class="trio">
+      <figure class="out"><figcaption>Ordinary</figcaption><div class="body">
+        <p>At <code>queue.ts:18</code>, the ID is saved after <code>enqueue()</code> returns. If the enqueue succeeds and the attempt fails before the ID is saved, a retry can enqueue the same item again. This finding comes from code inspection only. No reproduction was run.</p>
+      </div></figure>
+      <figure class="out"><figcaption><code>Be concise.</code></figcaption><div class="body">
+        <p><code>queue.ts:18</code> saves the ID after <code>enqueue()</code> returns. If the enqueue succeeds but the ID hasn’t been saved, a retry can enqueue the same item twice. Identified by code inspection only. No reproduction was run.</p>
+      </div></figure>
+      <figure class="out active"><figcaption><code>$at-a-glance</code></figcaption><div class="body">
+        <p><strong>A retry can enqueue the same item twice.</strong> <code>queue.ts:18</code> saves the ID after <code>enqueue()</code> returns. If the enqueue succeeds but saving the ID fails, a retry can enqueue the item again. This risk was identified by code inspection. No reproduction was run.</p>
+      </div></figure>
+    </div>
+    <p class="read">At-a-glance led with the consequence; the others led with the location. All three said the finding was inferred, not reproduced.</p>
+  </details>
+</section>
+
+<section id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Install from a local checkout</h2>
+  <p class="answer">The skill is not published yet. Install it from your clone of this repository.</p>
+  <ol>
+    <li>From the project where you want to try it, run the installer against your checkout. Replace the example path with yours.
+<pre><code>npx skills@latest add /path/to/skills --skill at-a-glance</code></pre></li>
+    <li>Choose the tools you use when prompted. Add <code>-g</code> to install for every project instead of the current one.</li>
+    <li>In Codex, try <code>$at-a-glance What still blocks this merge?</code>. Use <code>$at-a-glance on</code> and <code>$at-a-glance off</code> for the chat.</li>
+  </ol>
+  <p>The installer copies both <code>SKILL.md</code> and <code>agents/openai.yaml</code>; the observed install placed them under <code>.agents/skills/at-a-glance</code>. The <a href="../README.md">collection README</a> carries the same steps.</p>
+</section>
+
+<section id="caveman" aria-labelledby="caveman-h">
+  <h2 id="caveman-h">Compared with Caveman</h2>
+  <p class="answer">Caveman is the closest precedent: an installable writing policy that keeps technical payloads exact and can be invoked explicitly. At-a-glance borrows those two ideas and none of its machinery.</p>
+  <div class="table-wrap wide">
+  <table>
+    <caption>Caveman reviewed at commit <a href="https://github.com/JuliusBrussee/caveman/blob/e74a11ccdb38b98d15c9f9545787c907dd15f0ab/skills/caveman/SKILL.md">e74a11c</a>.</caption>
+    <thead><tr><th scope="col"></th><th scope="col">Caveman</th><th scope="col">at-a-glance</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Goal</th><td>Shorter output</td><td>Findable answer, blocker and next action, at whatever length the task needs</td></tr>
+      <tr><th scope="row">Styles</th><td>Several voice modes plus task-specific skills</td><td>One format with four reply patterns</td></tr>
+      <tr><th scope="row">Activation</th><td>Commands and selected natural-language keywords</td><td>Explicit invocation only; keywords, quotes and mentions do not count</td></tr>
+      <tr><th scope="row">State</th><td>Hooks, session files and compaction reinjection on some hosts</td><td>The visible conversation only; no hooks, no saved profile</td></tr>
+      <tr><th scope="row">Exact payload</th><td>Code, commands, paths, numbers, negations, error text</td><td>The same list, plus deference to other skills’ formats</td></tr>
+      <tr><th scope="row">Text</th><td>Its own</td><td>Written independently for this collection</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="research" aria-labelledby="research-h">
+  <h2 id="research-h">What the research supports</h2>
+  <p class="answer">The sources justify trying this format. None of them tests it. No study found compares these reply formats with adult developers who have ADHD, so every benefit below is a hypothesis.</p>
+  <ul class="claims">
+    <li>
+      <div class="claim"><p>Developers with ADHD report trouble holding context and planning, and they describe breaking work down as a strategy.</p><p><em>Design consequence:</em> anchor plans and status in a completed fact and the next action.</p></div>
+      <p class="src"><a href="https://andrewbegel.com/papers/newman-icse25.pdf">Newman et al., ICSE 2025</a>. 99 forum posts with comments, plus a survey of 493 professional programmers (239 with ADHD). Self-report; no reply-format trial.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Adults with ADHD took longer to read and reread words repeatedly more often than controls.</p><p><em>Worth testing:</em> named landmarks for revisiting longer answers.</p></div>
+      <p class="src"><a href="https://pubmed.ncbi.nlm.nih.gov/38327026/">Stern et al., 2024</a>. Eye tracking, 52 adults with ADHD and 30 controls. Observational; layout not manipulated.</p>
+    </li>
+    <li>
+      <div class="claim"><p>With staged guidance during a long digital reading task, the authors reported comparable comprehension between groups, though mind wandering persisted.</p><p><em>Design consequence:</em> help readers orient to the task. This was a bundle of prompts, not a test of headings or short replies.</p></div>
+      <p class="src"><a href="https://doi.org/10.1016/j.learninstruc.2024.102051">Brann and Sidi, Learning and Instruction</a>. 210 adults, randomized scaffolding.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Automated cues helped programmers resume interrupted tasks.</p><p><em>Design consequence:</em> plans name the current step and the evidence the last one finished. Not ADHD-specific; short handoff cues in chat still need testing.</p></div>
+      <p class="src"><a href="https://www.microsoft.com/en-us/research/publication/evaluating-cues-for-resuming-interrupted-programming-tasks/">Parnin and DeLine, CHI 2010</a>. Survey of 371 programmers, plus a lab comparison of cues and note taking.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Bulleted instructions were frequently preferred among the options tested.</p><p><em>Design consequence:</em> list steps when order or grouping helps. Preference is not comprehension.</p></div>
+      <p class="src"><a href="https://doi.org/10.1080/09523987.2025.2544118">Otermans et al.</a> Survey of 204 respondents, including people with ADHD.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Young people with ADHD and their supporters liked the chatbot’s content, some liked bullets, and they struggled to tell where information came from.</p><p><em>Design consequence:</em> keep evidence beside each finding.</p></div>
+      <p class="src"><a href="https://formative.jmir.org/2026/1/e85013">SmartADHD co-design, JMIR Formative Research 2026</a>. Think-aloud with 3 young people and 3 supporters; patient information, not development work.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Bolding the first half of each word gave no reading-speed benefit.</p><p><em>Design consequence:</em> whole-word emphasis stays optional, and no typeface is claimed to be best.</p></div>
+      <p class="src"><a href="https://pubmed.ncbi.nlm.nih.gov/38723450/">Snell, 2024</a>. General reading experiment, 100 paragraphs. Counterevidence.</p>
+    </li>
+    <li>
+      <div class="claim"><p>Short understandable chunks, headings and help reorienting support people with cognitive and learning disabilities.</p></div>
+      <p class="src"><a href="https://www.w3.org/TR/coga-usable/">W3C, Making Content Usable</a>. Supplemental design guidance, not a study.</p>
+    </li>
+  </ul>
+</section>
+
+<section id="method" aria-labelledby="method-h">
+  <h2 id="method-h">Method and limits</h2>
+  <h3>Literature</h3>
+  <p>A targeted search, not a systematic review, covered adult ADHD and digital reading, professional programmer workflow, chatbot co-design, interruption cues and typography counterevidence. It found no controlled comparison of these reply formats with adult developers who have ADHD.</p>
+  <h3>Agent runs</h3>
+  <ul>
+    <li>Codex CLI 0.177.1, model GPT-6.2-Astra at low reasoning effort, read-only sandbox, user configuration ignored.</li>
+    <li>Four fixed tasks with synthetic notes: status, plan, explanation and review. One sample per condition.</li>
+    <li>Sequences tested: a one-shot invocation followed by a state question; on, a resumed handoff, exact JSON, off, and a state question in one chat; the two-heading companion contract; ordinary, brevity, ADHD-mention and quoted-command prompts without activation.</li>
+    <li>Plain and “Be concise.” conditions ran in a project with no skills. Activation checks ran with the skill installed.</li>
+    <li>Only final replies are quoted. Earlier rounds used the working name <code>reading-format</code>; their false triggers are described, not quoted.</li>
+  </ul>
+  <h3>What this does not show</h3>
+  <ul>
+    <li>Whether people read, resume or act faster. These are synthetic fixtures, not human usability data.</li>
+    <li>Variation between samples, other models or higher effort levels.</li>
+    <li>Claude hosts. The frontmatter field is documented, not exercised.</li>
+    <li>Whether a chat setting survives context compaction, or how the skill behaves in long real sessions. No field trial has run.</li>
+  </ul>
+</section>
+
+<section id="evaluate" aria-labelledby="evaluate-h">
+  <h2 id="evaluate-h">A human evaluation to run next</h2>
+  <p class="answer">Measure whether readers find the right action after an interruption and how long that takes.</p>
+  <ol>
+    <li>Freeze matched replies for each task in all three conditions, with identical facts and caveats.</li>
+    <li>Counterbalance task and condition order across participants, including adult developers with ADHD.</li>
+    <li>Ask each reader three questions: which action comes next, who acts, and what still blocks it.</li>
+    <li>Interrupt partway, then time the return to the first correct action.</li>
+    <li>Record omissions and wrong actions. Collect preference separately, since preference is not comprehension.</li>
+  </ol>
+</section>
+
+<section id="checks" aria-labelledby="checks-h">
+  <h2 id="checks-h">Checks and change history</h2>
+  <p>The repository checks covered the finished skill, catalog, and report.</p>
+  <ul>
+    <li>All 12 skill frontmatters parsed.</li>
+    <li>All 12 catalog paths in <code>.claude-plugin/marketplace.json</code> resolved, across 2 collections.</li>
+    <li>All 220 relative links and fragment references checked across the repository resolved.</li>
+  </ul>
+  <p>An optional generic skill validator rejected <code>disable-model-invocation</code>. That key is Claude-specific, documented, and already used elsewhere in this repository, so it stays.</p>
+  <p>The work sits on the local jj bookmark <code>feat/at-a-glance</code> as focused changes: add the format, register it with local installation steps, keep incidental requests from loading it, rename it to at-a-glance, and this report. Nothing has been pushed.</p>
+  <p>In the tested Codex sessions, installing the skill left ordinary requests in their usual mode.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>Source: <a href="../at-a-glance/SKILL.md">at-a-glance/SKILL.md</a> and the <a href="../README.md">in-progress collection README</a>. This page works offline and loads nothing external.</p>
+</footer>
+</div>
+</body>
+</html>

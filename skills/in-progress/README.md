@@ -32,6 +32,8 @@ In Codex, try `$at-a-glance What still blocks this merge?` for one reply. Use `$
 
 The reading rules live in one portable skill file. Codex also reads a small invocation policy that keeps ordinary requests from selecting the skill automatically.
 
+The [prototype report](docs/at-a-glance.html) shows the same release handoff with and without the skill, explains the research behind the design, and describes what the Codex trials established.
+
 ## jj-commit-message from the terminal
 
 The skill can draft a description without an agent session. Send the recent titles and the change's diff to a headless agent, invoke the skill by name, and hand the result to `jj describe --stdin --editor`. That opens the draft in your editor, and jj drops the `JJ:` notes when you save. Capture the draft first, so that a failed call never reaches `jj describe`. With Claude Code, for example:
