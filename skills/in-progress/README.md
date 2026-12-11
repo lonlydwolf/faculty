@@ -8,7 +8,7 @@ Skills that are still being tried out on real work. Each one is independent: ins
 | [request-review](request-review/SKILL.md) | A second model reviews a finished task or a whole change and only reports. Each author, you included, answers the findings on their own part (fixed, intentional or declined), and you get a report of what is still open. |
 | [file-pr](file-pr/SKILL.md) | Writes a pull request that says why the change exists, shows what changed, lists what was and was not verified, and states the merge risk. |
 | [jj-commit-message](jj-commit-message/SKILL.md) | Writes the description for one jj change from its diff: a title in the repository's convention and a body only when the reason is not obvious. It says when a change should be split. |
-| [at-a-glance](at-a-glance/SKILL.md) | Puts the answer and any decision-changing caveat together, with a place to resume longer tasks. Invoke it for one reply or turn it on for the chat. |
+| [at-a-glance](at-a-glance/SKILL.md) | Shows where to resume, what still blocks progress and who acts next. Keeps the reasoning and evidence in the same reply. |
 
 ## Install
 
@@ -32,7 +32,9 @@ In Codex, try `$at-a-glance What still blocks this merge?` for one reply. Use `$
 
 The reading rules live in one portable skill file. Codex also reads a small invocation policy that keeps ordinary requests from selecting the skill automatically.
 
-The [prototype report](docs/at-a-glance.html) shows the same release handoff with and without the skill, explains the research behind the design, and describes what the Codex trials established.
+For a longer handoff, try `$at-a-glance I’m back after two days. Where do we resume?` The reply leads with the last confirmed result and what to verify next. Commands you need to run get their own copyable blocks. Simple questions still get direct answers.
+
+The [prototype report](docs/at-a-glance.html) compares the original replies and explains the research. The [interruption trial](docs/at-a-glance-evaluation.md) includes six harder prompts, an answer key and a score sheet for testing the current version.
 
 ## jj-commit-message from the terminal
 

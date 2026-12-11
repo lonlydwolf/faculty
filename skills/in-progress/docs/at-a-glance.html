@@ -208,11 +208,12 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
   <figure class="specimen" aria-labelledby="specimen-cap">
     <p class="prompt">$at-a-glance I have just come back to the release. Give me the handoff from these notes. …</p>
     <div class="reply">
-      <p><mark><strong>Merge is blocked until the integration run passes.</strong></mark> The retry fix landed and all 18 unit tests passed. The integration check hasn’t run since the fix.</p>
-      <p><strong>Your next action</strong> is to run <code>npm run test:integration -- retry</code>.</p>
+      <p><mark><strong>Merge blocked until integration passes.</strong></mark> The retry fix landed and all 18 unit tests passed. Integration hasn’t run since the fix.</p>
+      <p><strong>Run the pending check</strong></p>
+      <pre><code>npm run test:integration -- retry</code></pre>
       <p>The previous failure was <code>Error: retry budget exhausted</code>.</p>
     </div>
-    <figcaption id="specimen-cap">An observed Codex reply with the skill invoked for one reply. The prompt is shortened; the reply is reproduced word for word. The highlight marks what a returning reader needs first.</figcaption>
+    <figcaption id="specimen-cap">A worked example of the revised format. The <a href="#compare">original Codex replies</a> appear below.</figcaption>
   </figure>
 </header>
 
@@ -309,7 +310,8 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
 
 <section id="patterns" aria-labelledby="patterns-h">
   <h2 id="patterns-h">Status, plan, explanation, review</h2>
-  <p class="answer">Each kind of reply has one thing that must come first.</p>
+  <p class="answer">Read the opening for the decision, the next few lines for the reason, and the rest for details you may need later.</p>
+  <p>The revised skill keeps any caveat that could change your decision in the opening. Longer replies use descriptive headings, selective emphasis and separate blocks for commands you need to run. A simple answer can end after one sentence.</p>
   <dl class="terms">
     <dt>Status</dt>
     <dd>At a meaningful change, where work stands and what happens next. Who acts is clear. If input is needed, the reply names the decision and why it matters.</dd>
@@ -320,13 +322,13 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
     <dt>Review</dt>
     <dd>Each finding ties its consequence to a location or evidence, and says whether the failure was demonstrated or inferred from reading the code.</dd>
   </dl>
-  <p>The skill’s own example: if the retry fix passed unit tests and integration is a merge requirement, open with “The retry fix passed unit tests. Merging still depends on the integration run.” Then give the test or failure details.</p>
+  <p>For example, yesterday’s inventory might show every client on version 2. If a new client joined today, the handoff should tell you to refresh the inventory before removing the old field. The new client’s version is still unknown.</p>
 </section>
 
 <section id="compare" aria-labelledby="compare-h">
   <h2 id="compare-h">Ordinary, concise and at-a-glance on the same tasks</h2>
   <p class="answer">All three release replies identified the merge blocker. The ordinary and At a Glance replies put it first. At a Glance also labeled the command as the reader’s next action.</p>
-  <p>Each task was sent three ways: plain, prefixed with “Be concise.”, and prefixed with <code>$at-a-glance</code>. Plain and concise ran in a project with no skills installed. One sample per condition, so read these as examples, not rates. Replies are rendered from Markdown with wording unchanged.</p>
+  <p>These samples and the activation checks above come from the original prototype, before the revision for interrupted reading. Each task ran once per condition. Plain and “Be concise.” ran in a project with no skills installed. The third prompt began with <code>$at-a-glance</code>. The replies preserve the original wording.</p>
 
   <details open>
     <summary>Status: the release handoff<span class="q">Notes: fix landed, 18 unit tests passed, no integration run, passing run required to merge, you own it, the command, the previous error.</span></summary>
@@ -486,7 +488,7 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
   <h2 id="method-h">Method and limits</h2>
   <h3>Literature</h3>
   <p>A targeted search, not a systematic review, covered adult ADHD and digital reading, professional programmer workflow, chatbot co-design, interruption cues and typography counterevidence. It found no controlled comparison of these reply formats with adult developers who have ADHD.</p>
-  <h3>Agent runs</h3>
+  <h3>Original prototype runs</h3>
   <ul>
     <li>Codex CLI 0.177.1, model GPT-6.2-Astra at low reasoning effort, read-only sandbox, user configuration ignored.</li>
     <li>Four fixed tasks with synthetic notes: status, plan, explanation and review. One sample per condition.</li>
@@ -494,6 +496,11 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
     <li>Plain and “Be concise.” conditions ran in a project with no skills. Activation checks ran with the skill installed.</li>
     <li>Only final replies are quoted. Earlier rounds used the working name <code>reading-format</code>; their false triggers are described, not quoted.</li>
   </ul>
+  <h3>Revised skill trials</h3>
+  <p>During revision, Codex CLI 0.177.1 ran the six fictional cases in a read-only workspace at low reasoning effort. The migration used a single prompt containing 30 messages. The trials also exercised a one-reply invocation, chat toggles, exact JSON and a companion skill with two required headings.</p>
+  <p>In the build 82 handoff, all three formats caught the blocker. The ordinary reply showed a status table before the next steps. The concise reply put the command inline. At a Glance named the replay owner and the outdated approval in the opening, then put the command in its own block. Each format ran once for this comparison with the skill installed.</p>
+  <p>The review retained all 12 findings and identified the payment risk as an inference. In the migration, an early reply called an unknown owner “unassigned”. After the instructions clarified that distinction, the next reply marked the owner unknown.</p>
+  <p><strong>Length remains inconsistent with the request.</strong> The architecture replies led with the search limitation and gave recovery its own headings. All three drafts ran to roughly 2,800 words against a target of 2,000, including the run with explicit guidance to budget space.</p>
   <h3>What this does not show</h3>
   <ul>
     <li>Whether people read, resume or act faster. These are synthetic fixtures, not human usability data.</li>
@@ -506,25 +513,26 @@ footer { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); borde
 <section id="evaluate" aria-labelledby="evaluate-h">
   <h2 id="evaluate-h">A human evaluation to run next</h2>
   <p class="answer">Measure whether readers find the right action after an interruption and how long that takes.</p>
+  <p>The <a href="at-a-glance-evaluation.md">interruption trial</a> includes six prompts, a facilitator key and a score sheet. Start with the migration and release handoffs.</p>
   <ol>
     <li>Freeze matched replies for each task in all three conditions, with identical facts and caveats.</li>
     <li>Counterbalance task and condition order across participants, including adult developers with ADHD.</li>
-    <li>Ask each reader three questions: which action comes next, who acts, and what still blocks it.</li>
-    <li>Interrupt partway, then time the return to the first correct action.</li>
+    <li>Interrupt reading, then ask the question for that case while the reply is hidden.</li>
+    <li>Restore the reply and time the return to the first correct answer. Check the deciding caveat separately.</li>
     <li>Record omissions and wrong actions. Collect preference separately, since preference is not comprehension.</li>
   </ol>
 </section>
 
 <section id="checks" aria-labelledby="checks-h">
   <h2 id="checks-h">Checks and change history</h2>
-  <p>The repository checks covered the finished skill, catalog, and report.</p>
+  <p>These counts describe the original prototype at revision <code>cb9b82ce</code>.</p>
   <ul>
     <li>All 12 skill frontmatters parsed.</li>
     <li>All 12 catalog paths in <code>.claude-plugin/marketplace.json</code> resolved, across 2 collections.</li>
     <li>All 220 relative links and fragment references checked across the repository resolved.</li>
   </ul>
   <p>An optional generic skill validator rejected <code>disable-model-invocation</code>. That key is Claude-specific, documented, and already used elsewhere in this repository, so it stays.</p>
-  <p>The work sits on the local jj bookmark <code>feat/at-a-glance</code> as focused changes: add the format, register it with local installation steps, keep incidental requests from loading it, rename it to at-a-glance, and this report. Nothing has been pushed.</p>
+  <p>The local jj bookmark <code>feat/at-a-glance</code> includes the original prototype, the revised reading instructions and the six evaluation cases.</p>
   <p>In the tested Codex sessions, installing the skill left ordinary requests in their usual mode.</p>
 </section>
 
