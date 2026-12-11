@@ -1,9 +1,12 @@
 ---
 name: reading-format
-description: Format the assistant's reply when the user explicitly requests reading-format, or turn that preference on or off for the current chat.
+description: Manual reading-format control. Select only for a direct user invocation of reading-format. Ordinary tasks, brevity requests, and discussions of the skill do not invoke it.
+disable-model-invocation: true
 ---
 
 Help a reader find the answer, see what affects their decision, and pick up the thread after an interruption. Keep the task, depth, and technical content the user asked for.
+
+If neither the current request nor an explicit chat setting invokes this skill, continue the task normally without announcing or applying the format.
 
 ## When to use it
 

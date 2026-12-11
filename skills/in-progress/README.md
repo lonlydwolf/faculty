@@ -30,6 +30,8 @@ npx skills@latest add /path/to/skills --skill reading-format
 
 In Codex, try `$reading-format What still blocks this merge?` for one reply. Use `$reading-format on` to keep the preference for this chat, and `$reading-format off` to end it. Other hosts use their own skill selector. The chat preference lasts while the host retains the instruction in context.
 
+The reading rules live in one portable skill file. Codex also reads a small invocation policy that keeps ordinary requests from selecting the skill automatically.
+
 ## jj-commit-message from the terminal
 
 The skill can draft a description without an agent session. Send the recent titles and the change's diff to a headless agent, invoke the skill by name, and hand the result to `jj describe --stdin --editor`. That opens the draft in your editor, and jj drops the `JJ:` notes when you save. Capture the draft first, so that a failed call never reaches `jj describe`. With Claude Code, for example:
