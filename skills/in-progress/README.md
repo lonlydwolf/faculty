@@ -6,8 +6,8 @@ Skills that are still being tried out on real work. Each one is independent: ins
 |---|---|
 | [audit](audit/SKILL.md) | Reads a repository or one area of it and reports how it works, what is wrong (with evidence) and what to do about each problem. It changes nothing. |
 | [request-review](request-review/SKILL.md) | A second model reviews a finished task or a whole change and only reports. Each author, you included, answers the findings on their own part (fixed, intentional or declined), and you get a report of what is still open. |
-| [file-pr](file-pr/SKILL.md) | Writes a pull request that says why the change exists, shows what changed, lists what was and was not verified, and states the merge risk. |
-| [jj-commit-message](jj-commit-message/SKILL.md) | Writes the description for one jj change from its diff: a title in the repository's convention and a body only when the reason is not obvious. It says when a change should be split. |
+| [file-pr](file-pr/SKILL.md) | Writes a pull request that says why the change exists, shows what changed, lists what was and was not verified, and states the merge risk. Its signature separates implementation, orchestration and review credits. |
+| [jj-commit-message](jj-commit-message/SKILL.md) | Writes the description for one jj change from its diff: a title in the repository's convention and a body only when the reason is not obvious. During implementation, commit each independently reviewable change when ready. Keep the associated tests and implementing model credits with it. |
 | [at-a-glance](at-a-glance/SKILL.md) | Shows where to resume, what still blocks progress and who acts next. Keeps the reasoning and evidence in the same reply. |
 
 ## Install
@@ -18,7 +18,9 @@ npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --s
 
 Choose the tools you use when prompted. Add `-g` to install for every project instead of the current one.
 
-`audit`, `request-review` and `jj-commit-message` run only when you invoke them by name. How you do that depends on the tool: for example `/request-review` in Claude Code and `/skill:request-review` in Pi. `file-pr` can also be started by the agent when you ask it to file a pull request.
+Agents can select `jj-commit-message` when committing work in a Jujutsu repository and `file-pr` when filing a pull request. You can still invoke either by name. After updating an existing installation, refresh the host’s skill list so it picks up the invocation policy.
+
+`audit` and `request-review` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
 
 ### Try at-a-glance locally
 
@@ -54,6 +56,8 @@ draft="$({
 Wrap this in a jj alias or a shell function of your own. The skill must be installed where the agent looks for skills.
 
 ## What these skills assume
+
+For delegated work, pass the confirmed implementing model names, coordinator, completed reviewers, GitHub handle and user-facing app with the handoff. The skills omit unknown details. Existing installations pick up the new attribution rules when refreshed. Previous commits and pull requests stay unchanged.
 
 They hold procedure for one kind of task. They do not hold personal preferences, such as which version-control tool you use or which model reviews: say those in your prompt or in your own instruction files. A repository's own conventions, such as its title format or pull request template, outrank the defaults in these skills.
 
