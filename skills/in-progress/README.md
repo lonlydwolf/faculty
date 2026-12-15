@@ -13,14 +13,16 @@ Skills that are still being tried out on real work. Each one is independent: ins
 ## Install
 
 ```sh
-npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --skill file-pr --skill jj-commit-message
+npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --skill file-pr --skill jj-commit-message --skill at-a-glance
 ```
 
 Choose the tools you use when prompted. Add `-g` to install for every project instead of the current one.
 
 Agents can select `jj-commit-message` when committing work in a Jujutsu repository and `file-pr` when filing a pull request. You can still invoke either by name. After updating an existing installation, refresh the host’s skill list so it picks up the invocation policy.
 
-`audit` and `request-review` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
+`audit`, `request-review` and `at-a-glance` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
+
+Invoke `at-a-glance` with a task to format one reply, or with `on` and `off` to switch it for the rest of the chat, for example `/at-a-glance on` in Claude Code or `$at-a-glance on` in Codex.
 
 ## jj-commit-message from the terminal
 
