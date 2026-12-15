@@ -42,7 +42,7 @@ Not verified: <what was not checked, and why>
 **Reversible:** <yes, reverting is enough | no, because ...>
 **Could affect:** <who or what would notice if this change is wrong>
 
-<model> | Reviewed by <reviewers> | on behalf of <GitHub username> using <harness>
+Implemented by <implementers> | Orchestrated by <orchestrator> | Reviewed by <reviewers> | on behalf of <GitHub username> using <app>
 ```
 
 ### Summary
@@ -72,11 +72,23 @@ Say whether merging is a two-way door (a revert undoes it) or a one-way door (so
 
 ### Signature
 
-End with the signature line. Use the model name the harness reports and the reviewers the requester or the pull request record gives you. If nobody has reviewed the change, write `Not yet reviewed`. Leave out any part you do not know. Do not guess.
+End with one signature line. When updating a PR, replace the previous agent signature. Preserve human credits. Never append a second byline, a generated-by footer or a session link.
+
+- Credit the models that wrote the changes under `Implemented by`. Check commit trailers and the task handoff. Drafting or submitting the PR alone earns no implementation credit.
+- Use `Orchestrated by` for the model that coordinated the work. Omit this segment for solo work.
+- Credit completed reviews of this revision under `Reviewed by`. A review request alone does not count. If no review has happened, write `Not yet reviewed` in place of the entire segment.
+- List each contributor once per role, separated by commas. Use confirmed model names from the session, handoff or requester. Omit unknown details and empty segments. Never invent a role or copy example names.
+- Use the requester's confirmed GitHub handle. For `using`, name the user-facing app where the work was coordinated. A model, its provider or the underlying CLI cannot establish that name. When T3 Code hosts a Claude session, write `using T3 Code`. Use `using Claude Code` only for a confirmed direct Claude Code session. Omit `using` when the app is unknown.
+
+Example with three confirmed roles
+
+```text
+Implemented by Model A, Model B | Orchestrated by Model C | Reviewed by Model D | on behalf of @owner using T3 Code
+```
 
 ## Leave out
 
-- Tool, thread and agent setup, and the story of how the work went.
+- Tool, thread and agent setup outside the signature, and the story of how the work went.
 - Results nobody observed, ticked boxes, and reassurances nobody asked for.
 - Review rounds, unless a review changed a decision the reader needs to know about. Reviewers are named in the signature.
 

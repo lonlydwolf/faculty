@@ -36,7 +36,11 @@ If an honest title needs the word "and", the change is doing two things. Say so,
 
 ## Attribution
 
-If an agent wrote the change, end the description with a trailer naming the model the harness reports, in the form the repository already uses. If the user wrote the change, add no trailer.
+For agent-authored changes, leave a blank line before the final trailer block. End with `Model: <model name>` for each distinct implementing model, one per line. Keep existing human credits. Reuse confirmed model trailers when revising a description and avoid duplicates.
+
+Use the exact names reported for the implementation work in the session, handoff or requester’s instructions. Credit a coordinator, reviewer or description writer only if it also wrote part of the change. A pasted diff alone cannot identify its author. For human-only work or unknown authorship, add no model trailer. Never guess from the provider or substitute the current model just because it is writing the message.
+
+Do not append a generated-by footer, a tool name or a session link. In a draft, only `JJ:` notes for the editor may follow the trailers.
 
 ## Output
 
