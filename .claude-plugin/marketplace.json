@@ -27,7 +27,7 @@
     },
     {
       "name": "in-progress",
-      "description": "Skills still being tried out: repository audit, review of finished work, pull request filing and jj change descriptions. They may change or be removed.",
+      "description": "Independent prototypes for repository audits, reviews, pull requests, jj change descriptions and easier-to-scan agent replies.",
       "source": "./skills/in-progress",
       "category": "development",
       "tags": [
@@ -41,7 +41,8 @@
         "./audit",
         "./request-review",
         "./file-pr",
-        "./jj-commit-message"
+        "./jj-commit-message",
+        "./at-a-glance"
       ]
     }
   ]
