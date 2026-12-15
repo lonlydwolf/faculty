@@ -1,7 +1,6 @@
 ---
 name: jj-commit-message
-description: Write the description for one jj change from its diff, in the repository's convention, and say when the change should be split.
-disable-model-invocation: true
+description: Use when drafting or applying a Jujutsu (jj) commit message, including when an implementation task calls for committing a change. Follow repository conventions and credit implementing models.
 ---
 
 Write the description for one jj change so that someone reading the history later can tell what it changed and why.

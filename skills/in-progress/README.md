@@ -18,7 +18,9 @@ npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --s
 
 Choose the tools you use when prompted. Add `-g` to install for every project instead of the current one.
 
-`audit`, `request-review` and `jj-commit-message` run only when you invoke them by name. How you do that depends on the tool: for example `/request-review` in Claude Code and `/skill:request-review` in Pi. `file-pr` can also be started by the agent when you ask it to file a pull request.
+Agents can select `jj-commit-message` when committing work in a Jujutsu repository and `file-pr` when filing a pull request. You can still invoke either by name. After updating an existing installation, refresh the host’s skill list so it picks up the invocation policy.
+
+`audit` and `request-review` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
 
 ### Try at-a-glance locally
 
