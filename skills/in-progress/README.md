@@ -13,30 +13,16 @@ Skills that are still being tried out on real work. Each one is independent: ins
 ## Install
 
 ```sh
-npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --skill file-pr --skill jj-commit-message
+npx skills@latest add lonlydwolf/skills --skill audit --skill request-review --skill file-pr --skill jj-commit-message --skill at-a-glance
 ```
 
 Choose the tools you use when prompted. Add `-g` to install for every project instead of the current one.
 
 Agents can select `jj-commit-message` when committing work in a Jujutsu repository and `file-pr` when filing a pull request. You can still invoke either by name. After updating an existing installation, refresh the host’s skill list so it picks up the invocation policy.
 
-`audit` and `request-review` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
+`audit`, `request-review` and `at-a-glance` run only when invoked by name. The exact command depends on the tool, for example `/request-review` in Claude Code or `/skill:request-review` in Pi.
 
-### Try at-a-glance locally
-
-From the project where you want to try the skill, point the installer at your local checkout. Replace the example path with yours.
-
-```sh
-npx skills@latest add /path/to/skills --skill at-a-glance
-```
-
-In Codex, try `$at-a-glance What still blocks this merge?` for one reply. Use `$at-a-glance on` to keep the preference for this chat, and `$at-a-glance off` to end it. Other hosts use their own skill selector. The chat preference lasts while the host retains the instruction in context.
-
-The reading rules live in one portable skill file. Codex also reads a small invocation policy that keeps ordinary requests from selecting the skill automatically.
-
-For a longer handoff, try `$at-a-glance I’m back after two days. Where do we resume?` The reply leads with the last confirmed result and what to verify next. Commands you need to run get their own copyable blocks. Simple questions still get direct answers.
-
-The [prototype report](docs/at-a-glance.html) compares the original replies and explains the research. The [interruption trial](docs/at-a-glance-evaluation.md) includes six harder prompts, an answer key and a score sheet for testing the current version.
+Invoke `at-a-glance` with a task to format one reply, or with `on` and `off` to switch it for the rest of the chat, for example `/at-a-glance on` in Claude Code or `$at-a-glance on` in Codex.
 
 ## jj-commit-message from the terminal
 
