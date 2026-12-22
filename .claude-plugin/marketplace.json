@@ -1,6 +1,6 @@
 {
-  "name": "lonlydwolf-skills",
-  "description": "Skills I use in my own work, shared for others to use and improve.",
+  "name": "lonlydwolf-faculty",
+  "description": "Faculty agent skills for structured self-directed learning.",
   "owner": {
     "name": "lonlydwolf",
     "url": "https://github.com/lonlydwolf"
@@ -23,26 +23,6 @@
         "./editor",
         "./librarian",
         "./roommate"
-      ]
-    },
-    {
-      "name": "in-progress",
-      "description": "Independent prototypes for repository audits, reviews, pull requests, jj change descriptions and easier-to-scan agent replies.",
-      "source": "./skills/in-progress",
-      "category": "development",
-      "tags": [
-        "in-progress",
-        "audit",
-        "code-review",
-        "pull-requests",
-        "jj"
-      ],
-      "skills": [
-        "./audit",
-        "./request-review",
-        "./file-pr",
-        "./jj-commit-message",
-        "./at-a-glance"
       ]
     }
   ]

@@ -24,7 +24,7 @@ body:
     attributes:
       label: Last installation or update
       description: Include the date and Project or Global scope if known. A source revision is optional.
-      placeholder: Installed October 3 with npx skills@latest add lonlydwolf/skills, Global scope
+      placeholder: Installed October 3 with npx skills@latest add lonlydwolf/faculty, Global scope
   - type: textarea
     id: behavior
     attributes:

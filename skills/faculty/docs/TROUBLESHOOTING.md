@@ -90,7 +90,7 @@ Use [the update guide](INSTALL.md#update-faculty). Ask Advisor about a specific 
 
 ## Report a problem or suggest an improvement
 
-Open an [issue](https://github.com/lonlydwolf/skills/issues/new/choose). Share what would make the behavior useful, what happened, and the smallest example that helps someone understand it. [Contributing](../../../CONTRIBUTING.md#report-a-problem) lists the useful details; you can report an issue without understanding the implementation.
+Open an [issue](https://github.com/lonlydwolf/faculty/issues/new/choose). Share what would make the behavior useful, what happened, and the smallest example that helps someone understand it. [Contributing](../../../CONTRIBUTING.md#report-a-problem) lists the useful details; you can report an issue without understanding the implementation.
 
 For example:
 

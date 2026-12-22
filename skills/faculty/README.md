@@ -15,13 +15,13 @@ For example: “I know spreadsheets and want to clean CSV datasets in Python. I 
 
 | Skill | Responsibility |
 |---|---|
-| `init-course` | Set up a new course folder. |
-| `academic-advisor` | Plan the course, define units, resolve curriculum blockers and close completed units. |
-| `teacher` | Teach, guide practice and assign work within the current unit. |
-| `tutor` | Evaluate understanding against the unit's requirements. |
-| `editor` | Review completed builds and revisions. |
-| `librarian` | Research sources when commissioned by Advisor or Teacher. |
-| `roommate` | Explore questions and analogies using the context you supply or course material you point it to. |
+| [`init-course`](init-course/SKILL.md) | Set up a new course folder. |
+| [`academic-advisor`](academic-advisor/SKILL.md) | Plan the course, define units, resolve curriculum blockers and close completed units. |
+| [`teacher`](teacher/SKILL.md) | Teach, guide practice and assign work within the current unit. |
+| [`tutor`](tutor/SKILL.md) | Evaluate understanding against the unit's requirements. |
+| [`editor`](editor/SKILL.md) | Review completed builds and revisions. |
+| [`librarian`](librarian/SKILL.md) | Research sources when commissioned by Advisor or Teacher. |
+| [`roommate`](roommate/SKILL.md) | Explore questions and analogies using the context you supply or course material you point it to. |
 
 You choose the learner-facing roles explicitly. Advisor or Teacher arranges Librarian's research. Roommate is available for exploration alongside the course.
 

@@ -15,7 +15,7 @@ You need:
 Run this command in your terminal:
 
 ```sh
-npx skills@latest add lonlydwolf/skills
+npx skills@latest add lonlydwolf/faculty
 ```
 
 In the installer:
@@ -30,7 +30,7 @@ If you choose Project scope, make sure the installed skills are available when y
 You can also select Faculty explicitly:
 
 ```sh
-npx skills@latest add lonlydwolf/skills \
+npx skills@latest add lonlydwolf/faculty \
   --skill init-course academic-advisor teacher tutor editor librarian roommate
 ```
 
@@ -65,6 +65,6 @@ Your course folder holds existing rules, contracts and results. A skill update l
 - **A role is missing:** install all seven Faculty skills in the same scope and confirm your tool loads that location. See [Troubleshooting](TROUBLESHOOTING.md#a-required-skill-is-missing) when the files exist but a role cannot be selected.
 - **Files install but the workflow cannot run:** check the tool's workspace, research and inspection capabilities. [Known limitations](CHECKS.md) describes what the existing evidence establishes.
 
-Report a problem through [issues](https://github.com/lonlydwolf/skills/issues) with your tool/version, selected skill, last installation or update, expected behavior and the visible error. Remove personal or work information from examples. See [Contributing](../../../CONTRIBUTING.md) for reporting or proposing a fix.
+Report a problem through [issues](https://github.com/lonlydwolf/faculty/issues) with your tool/version, selected skill, last installation or update, expected behavior and the visible error. Remove personal or work information from examples. See [Contributing](../../../CONTRIBUTING.md) for reporting or proposing a fix.
 
 See the [installer reference](https://github.com/vercel-labs/skills) for its full set of commands and options.
