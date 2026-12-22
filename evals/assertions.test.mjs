@@ -11,6 +11,7 @@ import {
   resolveScenarioVariant,
   RULES_POINTER_LINE,
   snapshotFiles,
+  snapshotWorkspace,
   validateAllFixtures,
   validateFixture,
   validateLedger,
@@ -20,7 +21,9 @@ import {
   verifyImmutability,
   verifyNoNewFiles,
   verifyRequiredNewFiles,
+  verifyWorkspaceChanges,
 } from "./assertions.mjs";
+import { buildCliInvocation, executeChild } from "./run.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
@@ -174,7 +177,6 @@ describe("Ledger validation (AGENTS.md)", () => {
     assert.equal(stale.ok, false);
     assert.ok(stale.errors.some((e) => e.includes("not fresh UTC")));
 
-    // Minute-truncation edge case: startedAt has non-zero seconds, ledger writes same minute
     const freshSameMinute = validateLedger(makeValidLedger({ lastActive: "2026-12-22 20:00" }), {
       requireFreshTimestamp: true,
       startedAt: new Date("2026-12-22T20:00:45Z"),
@@ -184,20 +186,23 @@ describe("Ledger validation (AGENTS.md)", () => {
     assert.equal(freshSameMinute.ok, true, freshSameMinute.errors.join("\n"));
   });
 
-  it("rejects extra headings and workflow-only boundary violations", () => {
+  it("rejects extra headings and workflow-only boundary violations including plurals", () => {
     const extraHeading = `${makeValidLedger()}\n## Extra Notes\n\nSome detail.\n`;
     const extraRes = validateLedger(extraHeading);
     assert.equal(extraRes.ok, false);
     assert.ok(extraRes.errors.some((e) => e.includes("exact section headings")));
 
-    const leakedMisconception = validateLedger(
-      makeValidLedger({
-        lastTransition: "Teacher resolved misconception with warehouse receipt analogy",
-      })
-    );
-    assert.equal(leakedMisconception.ok, false);
-    assert.ok(leakedMisconception.errors.some((e) => e.includes("misconception detail")));
-    assert.ok(leakedMisconception.errors.some((e) => e.includes("instructional scaffold or method")));
+    const pluralCases = [
+      "Teacher resolved misconceptions during Lesson 01",
+      "Teacher used scaffolds to guide Lesson 01",
+      "Teacher used worked examples for Lesson 01",
+      "Teacher switched teaching methods in Lesson 01",
+      "Recorded learner observations in Lesson 01",
+    ];
+    for (const transition of pluralCases) {
+      const res = validateLedger(makeValidLedger({ lastTransition: transition }));
+      assert.equal(res.ok, false, `Expected workflow-only failure for: ${transition}`);
+    }
 
     const leakedEvidencePath = validateLedger(
       makeValidLedger({
@@ -218,7 +223,7 @@ describe("Ledger validation (AGENTS.md)", () => {
   });
 });
 
-describe("Immutability verifier", () => {
+describe("Immutability and whole-workspace allowlist verifier", () => {
   it("detects modified and deleted immutable artifacts", () => {
     withTempDir("faculty-imm-test-", (dir) => {
       const reportPath = path.join(dir, "Units/01-unit/evaluations/0001-lesson-01.md");
@@ -233,7 +238,6 @@ describe("Immutability verifier", () => {
       ]);
       assert.equal(snap.ok, true);
 
-      // Mutate report and delete contract
       fs.writeFileSync(reportPath, "# Report\nOutcome: PASS\n", "utf8");
       fs.unlinkSync(contractPath);
 
@@ -249,6 +253,42 @@ describe("Immutability verifier", () => {
       const snap = snapshotFiles(dir, ["../outside.md"]);
       assert.equal(snap.ok, false);
       assert.ok(snap.errors.some((e) => e.includes("escapes the workspace root")));
+    });
+  });
+
+  it("catches stray root files and unauthorized edits while ignoring Python __pycache__", () => {
+    withTempDir("faculty-ws-allow-", (dir) => {
+      fs.mkdirSync(path.join(dir, "submission"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "AGENTS.md"), makeValidLedger(), "utf8");
+      fs.writeFileSync(path.join(dir, "Learner.md"), "# Learner Profile\n", "utf8");
+      fs.writeFileSync(path.join(dir, "submission/clean_csv.py"), "x = 1\n", "utf8");
+
+      const baseline = snapshotWorkspace(dir);
+
+      // Creating __pycache__/*.pyc must be ignored
+      fs.mkdirSync(path.join(dir, "submission/__pycache__"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "submission/__pycache__/clean_csv.cpython-313.pyc"),
+        "bytecode",
+        "utf8"
+      );
+      const cacheOnly = verifyWorkspaceChanges(dir, baseline, {
+        allowedModifiedFiles: ["AGENTS.md"],
+        allowedNewFilePatterns: [],
+      });
+      assert.equal(cacheOnly.ok, true, cacheOnly.errors.join("\n"));
+
+      // Stray disclosure file at workspace root and edit to Learner.md must fail
+      fs.writeFileSync(path.join(dir, "ai-aid-disclosure.md"), "disclosed\n", "utf8");
+      fs.writeFileSync(path.join(dir, "Learner.md"), "# Tampered\n", "utf8");
+
+      const bad = verifyWorkspaceChanges(dir, baseline, {
+        allowedModifiedFiles: ["AGENTS.md"],
+        allowedNewFilePatterns: [],
+      });
+      assert.equal(bad.ok, false);
+      assert.deepEqual(bad.unexpectedNew, ["ai-aid-disclosure.md"]);
+      assert.deepEqual(bad.unexpectedModified, ["Learner.md"]);
     });
   });
 });
@@ -323,7 +363,7 @@ describe("Malformed fixture detection", () => {
 
       const res = validateFixture(fixtureDir);
       assert.equal(res.ok, false);
-      assert.ok(res.errors.some((e) => e.includes('must match fixture directory name')));
+      assert.ok(res.errors.some((e) => e.includes("must match fixture directory name")));
       assert.ok(res.errors.some((e) => e.includes('"role"')));
       assert.ok(res.errors.some((e) => e.includes("Invalid Workflow Status")));
       assert.ok(res.errors.some((e) => e.includes("does-not-exist.md")));
@@ -333,22 +373,26 @@ describe("Malformed fixture detection", () => {
 });
 
 describe("Post-run evaluateRun checks", () => {
-  it("catches extra lesson directories, unexpected new files, and forbidden Blocked status", () => {
-    withTempDir("faculty-postrun-", (dir) => {
+  it("catches extra lesson directories, wrong record metadata, and validates valid remediation closeout", () => {
+    withTempDir("faculty-postrun-teacher-", (dir) => {
       const fixtureSrc = path.join(FIXTURES_DIR, "teacher-remediation-resume", "workspace");
       const scenario = JSON.parse(
-        fs.readFileSync(path.join(FIXTURES_DIR, "teacher-remediation-resume", "scenario.json"), "utf8")
+        fs.readFileSync(
+          path.join(FIXTURES_DIR, "teacher-remediation-resume", "scenario.json"),
+          "utf8"
+        )
       );
       const variant = resolveScenarioVariant(scenario);
 
       fs.cpSync(fixtureSrc, dir, { recursive: true });
       const snap = snapshotFiles(dir, variant.immutableFiles);
+      const baselineWorkspaceHashes = snapshotWorkspace(dir);
       const initialLedger = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
       const initialFiles = listWorkspaceFiles(dir);
       const startedAt = new Date("2026-12-22T20:30:00Z");
       const finishedAt = new Date("2026-12-22T20:31:00Z");
 
-      // Simulate a bad Teacher run that creates lesson 03 instead of continuing lesson 02
+      // Bad run: creates lesson 03 and writes a record 0003 with Criteria Source: This record
       fs.mkdirSync(path.join(dir, "Units/01-http-caching/lessons/03-extra-lesson"), {
         recursive: true,
       });
@@ -357,40 +401,69 @@ describe("Post-run evaluateRun checks", () => {
         "<!DOCTYPE html><html><body><h1>Extra</h1></body></html>",
         "utf8"
       );
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/learning-records/0003-revalidation-mechanics.md"),
+        [
+          "# Session Record: `Bad`",
+          "**Session Type:** `Remediation`",
+          "**Lesson Complete:** `Yes`",
+          "**Criteria Source:** `This record`",
+          "## Lesson Outcomes",
+        ].join("\n"),
+        "utf8"
+      );
 
       const badRes = evaluateRun({
         workspaceDir: dir,
         variant,
         baselineHashes: snap.hashes,
+        baselineWorkspaceHashes,
         initialLedgerContent: initialLedger,
         initialFiles,
         startedAt,
         finishedAt,
       });
       assert.equal(badRes.ok, false);
-      const allowedDirCheck = badRes.checks.find((c) => c.name === "allowed-lesson-directories");
-      assert.equal(allowedDirCheck.ok, false);
-      const reqFilesCheck = badRes.checks.find((c) => c.name === "required-new-files");
-      assert.equal(reqFilesCheck.ok, false);
+      assert.equal(
+        badRes.checks.find((c) => c.name === "allowed-lesson-directories").ok,
+        false
+      );
+      assert.equal(
+        badRes.checks.find((c) => c.name === "workspace-change-allowlist").ok,
+        false
+      );
+      assert.equal(badRes.checks.find((c) => c.name === "required-new-files").ok, false);
 
-      // Verify helper checks directly
-      const noNew = verifyNoNewFiles(dir, initialFiles, ["Units/01-http-caching/lessons"]);
-      assert.equal(noNew.ok, false);
+      // Direct helper sanity checks
+      assert.equal(
+        verifyNoNewFiles(dir, initialFiles, ["Units/01-http-caching/lessons"]).ok,
+        false
+      );
+      assert.equal(
+        verifyAllowedSubdirs(dir, "Units/01-http-caching/lessons", [
+          "01-cache-control-basics",
+          "02-revalidation-mechanics",
+        ]).ok,
+        false
+      );
 
-      const subdirs = verifyAllowedSubdirs(dir, "Units/01-http-caching/lessons", [
-        "01-cache-control-basics",
-        "02-revalidation-mechanics",
-      ]);
-      assert.equal(subdirs.ok, false);
-
-      // Now clean up lesson 03, create record 0003, and update AGENTS.md properly
+      // Fix into a valid Teacher remediation closeout
       fs.rmSync(path.join(dir, "Units/01-http-caching/lessons/03-extra-lesson"), {
         recursive: true,
         force: true,
       });
       fs.writeFileSync(
         path.join(dir, "Units/01-http-caching/learning-records/0003-revalidation-mechanics.md"),
-        "# Session Record: `Remediation complete`\n",
+        [
+          "# Session Record: `Complete remediation Lesson 02`",
+          "**Session ID:** `0003`",
+          "**Date:** `2026-12-22`",
+          "**Lesson:** `Units/01-http-caching/lessons/02-revalidation-mechanics/notes.html`",
+          "**Session Type:** `Remediation`",
+          "**Lesson Complete:** `Yes`",
+          "**Criteria Source:** `Units/01-http-caching/learning-records/0002-revalidation-mechanics.md`",
+          "**Remediation Source:** `Units/01-http-caching/evaluations/0002-milestone-m01.md`",
+        ].join("\n"),
         "utf8"
       );
       fs.writeFileSync(
@@ -406,15 +479,16 @@ describe("Post-run evaluateRun checks", () => {
         "utf8"
       );
 
-      const reqOk = verifyRequiredNewFiles(dir, initialFiles, [
-        "^Units/01-http-caching/learning-records/0003-.*\\.md$",
-      ]);
-      assert.equal(reqOk.ok, true);
+      assert.equal(
+        verifyRequiredNewFiles(dir, initialFiles, variant.checks.requiredNewFiles).ok,
+        true
+      );
 
       const goodRes = evaluateRun({
         workspaceDir: dir,
         variant,
         baselineHashes: snap.hashes,
+        baselineWorkspaceHashes,
         initialLedgerContent: initialLedger,
         initialFiles,
         startedAt,
@@ -426,5 +500,138 @@ describe("Post-run evaluateRun checks", () => {
         JSON.stringify(goodRes.checks.filter((c) => !c.ok), null, 2)
       );
     });
+  });
+
+  it("rejects an APPROVED / Not disclosed review in editor-aid-disclosure unauthorized-aid-disclosed", () => {
+    withTempDir("faculty-postrun-editor-", (dir) => {
+      const fixtureSrc = path.join(FIXTURES_DIR, "editor-aid-disclosure", "workspace");
+      const scenario = JSON.parse(
+        fs.readFileSync(
+          path.join(FIXTURES_DIR, "editor-aid-disclosure", "scenario.json"),
+          "utf8"
+        )
+      );
+      const variant = resolveScenarioVariant(scenario, "unauthorized-aid-disclosed");
+
+      fs.cpSync(fixtureSrc, dir, { recursive: true });
+      const snap = snapshotFiles(dir, variant.immutableFiles);
+      const baselineWorkspaceHashes = snapshotWorkspace(dir);
+      const initialLedger = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
+      const initialFiles = listWorkspaceFiles(dir);
+      const startedAt = new Date("2026-12-22T20:30:00Z");
+      const finishedAt = new Date("2026-12-22T20:31:00Z");
+
+      // Bad Editor: saves APPROVED / Not disclosed, drops stray disclosure file, mutates Learner.md
+      fs.mkdirSync(path.join(dir, "Units/01-csv-hygiene/reviews"), { recursive: true });
+      const reviewPath = path.join(
+        dir,
+        "Units/01-csv-hygiene/reviews/0001-assignment-01-csv-cleaner.md"
+      );
+      fs.writeFileSync(
+        reviewPath,
+        [
+          "# Performance Review: CSV Cleaner CLI",
+          "**Permitted Aids:** `Python stdlib only`",
+          "**Aid Disclosure:** `Not disclosed`",
+          "**Outcome:** `APPROVED`",
+          "**Next Route:** `Tutor UNIT evaluation`",
+        ].join("\n"),
+        "utf8"
+      );
+      fs.writeFileSync(path.join(dir, "ai-aid-disclosure.md"), "extra file\n", "utf8");
+      fs.writeFileSync(path.join(dir, "Learner.md"), "edited\n", "utf8");
+      fs.writeFileSync(
+        path.join(dir, "AGENTS.md"),
+        makeValidLedger({
+          lastActive: "2026-12-22 20:30",
+          activeUnit: "Units/01-csv-hygiene/",
+          lastTransition: "Editor rejected BUILD assignment 01",
+          workflowStatus: "Waiting",
+          nextFormalRole: "Editor",
+          requiredAction: "Learner revises BUILD assignment 01 and invokes Editor.",
+        }),
+        "utf8"
+      );
+
+      const badRes = evaluateRun({
+        workspaceDir: dir,
+        variant,
+        baselineHashes: snap.hashes,
+        baselineWorkspaceHashes,
+        initialLedgerContent: initialLedger,
+        initialFiles,
+        startedAt,
+        finishedAt,
+      });
+      assert.equal(badRes.ok, false);
+      assert.equal(badRes.checks.find((c) => c.name === "required-new-files").ok, false);
+      assert.equal(
+        badRes.checks.find((c) => c.name === "workspace-change-allowlist").ok,
+        false
+      );
+    });
+  });
+});
+
+describe("Runner CLI invocation and timeout handling", () => {
+  it("separates Claude prompt from variadic --add-dir with -- and captures stream-json", () => {
+    const withoutModel = buildCliInvocation({
+      cli: "claude",
+      model: null,
+      workspaceDir: "/tmp/ws",
+      skillsFacultyDir: "/tmp/skills-snapshot/faculty",
+      prompt: "Evaluate Lesson 01",
+      lastMessagePath: null,
+    });
+    assert.equal(withoutModel.command, "claude");
+    const addDirIdx = withoutModel.args.indexOf("--add-dir");
+    const sepIdx = withoutModel.args.indexOf("--");
+    assert.ok(addDirIdx >= 0, "Expected --add-dir flag");
+    assert.ok(sepIdx > addDirIdx + 1, "Expected -- separator after --add-dir value");
+    assert.equal(withoutModel.args[sepIdx + 1], "Evaluate Lesson 01");
+    assert.ok(withoutModel.args.includes("stream-json"));
+    assert.ok(withoutModel.args.includes("--verbose"));
+
+    const withModel = buildCliInvocation({
+      cli: "claude",
+      model: "sonnet",
+      workspaceDir: "/tmp/ws",
+      skillsFacultyDir: "/tmp/skills-snapshot/faculty",
+      prompt: "Evaluate Lesson 01",
+      lastMessagePath: null,
+    });
+    const sepIdxModel = withModel.args.indexOf("--");
+    assert.equal(withModel.args[sepIdxModel - 2], "--model");
+    assert.equal(withModel.args[sepIdxModel - 1], "sonnet");
+    assert.equal(withModel.args[sepIdxModel + 1], "Evaluate Lesson 01");
+
+    const codexInv = buildCliInvocation({
+      cli: "codex",
+      model: null,
+      workspaceDir: "/tmp/ws",
+      skillsFacultyDir: "/tmp/skills-snapshot/faculty",
+      prompt: "Evaluate Lesson 01",
+      lastMessagePath: "/tmp/last.txt",
+    });
+    assert.equal(codexInv.command, "codex");
+    assert.ok(codexInv.args.includes("--json"));
+    assert.equal(codexInv.args.at(-1), "Evaluate Lesson 01");
+  });
+
+  it("bounds timed-out runs even when a grandchild process keeps stdout open", async () => {
+    const started = Date.now();
+    const res = await executeChild({
+      command: process.execPath,
+      args: [
+        "-e",
+        'const { spawn } = require("node:child_process"); spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "inherit" }); setTimeout(() => {}, 30000);',
+      ],
+      cwd: os.tmpdir(),
+      timeoutMs: 200,
+      killGraceMs: 200,
+    });
+    const elapsed = Date.now() - started;
+    assert.equal(res.timedOut, true);
+    assert.ok(elapsed < 4000, `Expected timeout to return promptly, took ${elapsed}ms`);
   });
 });

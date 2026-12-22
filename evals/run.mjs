@@ -9,6 +9,7 @@ import {
   listWorkspaceFiles,
   resolveScenarioVariant,
   snapshotFiles,
+  snapshotWorkspace,
   validateAllFixtures,
   validateFixture,
 } from "./assertions.mjs";
@@ -17,7 +18,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 const FIXTURES_DIR = path.join(__dirname, "fixtures");
 const RUNS_DIR = path.join(__dirname, ".runs");
+const SKILLS_FACULTY_SRC = path.join(REPO_ROOT, "skills", "faculty");
 const DEFAULT_TIMEOUT_MS = 180_000;
+const DEFAULT_KILL_GRACE_MS = 2_000;
 const SUPPORTED_CLIS = new Set(["codex", "claude"]);
 
 function printUsage() {
@@ -104,8 +107,8 @@ function shellQuote(arg) {
   return `'${arg.replace(/'/g, "'\\''")}'`;
 }
 
-export function buildAgentPrompt({ scenario, variant, repoRoot = REPO_ROOT }) {
-  const skillPath = path.join(repoRoot, "skills", "faculty", scenario.role, "SKILL.md");
+export function buildAgentPrompt({ scenario, variant, skillsFacultyDir }) {
+  const skillPath = path.join(skillsFacultyDir, scenario.role, "SKILL.md");
   return [
     "You are running a Faculty evaluation scenario in an isolated synthetic course workspace.",
     "Treat the current working directory as the course workspace root. Do not read or modify files outside this course workspace except to read the Faculty skill instructions below. Ignore any repository-level AGENTS.md from parent directories.",
@@ -125,9 +128,9 @@ export function buildCliInvocation({
   cli,
   model,
   workspaceDir,
+  skillsFacultyDir,
   prompt,
   lastMessagePath,
-  repoRoot = REPO_ROOT,
 }) {
   if (cli === "codex") {
     const args = [
@@ -135,6 +138,7 @@ export function buildCliInvocation({
       "--skip-git-repo-check",
       "--sandbox",
       "workspace-write",
+      "--json",
       "-C",
       workspaceDir,
     ];
@@ -149,19 +153,22 @@ export function buildCliInvocation({
   }
 
   if (cli === "claude") {
-    const skillsFacultyDir = path.join(repoRoot, "skills", "faculty");
     const args = [
       "-p",
       "--no-session-persistence",
       "--permission-mode",
       "acceptEdits",
+      "--output-format",
+      "stream-json",
+      "--verbose",
       "--add-dir",
       skillsFacultyDir,
     ];
     if (model) {
       args.push("--model", model);
     }
-    args.push(prompt);
+    // Terminate variadic flags such as --add-dir before the positional prompt.
+    args.push("--", prompt);
     return { command: "claude", args, cwd: workspaceDir };
   }
 
@@ -185,6 +192,12 @@ function createUniqueRunDir(runsRoot, slug) {
   }
   fs.mkdirSync(candidate, { recursive: true });
   return candidate;
+}
+
+function copyDisposableSkillsSnapshot(destParentDir) {
+  const snapshotDir = path.join(destParentDir, "skills-snapshot", "faculty");
+  fs.cpSync(SKILLS_FACULTY_SRC, snapshotDir, { recursive: true });
+  return snapshotDir;
 }
 
 function listScenarios() {
@@ -259,23 +272,28 @@ function runDryRun(opts) {
     opts.variant
   );
   const cli = opts.cli ?? "codex";
-  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), `faculty-eval-dry-run-${scenario.id}-`));
+  const tempRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), `faculty-eval-dry-run-${scenario.id}-`)
+  );
 
   try {
     const workspaceDir = path.join(tempRoot, "workspace");
     fs.cpSync(workspaceSrc, workspaceDir, { recursive: true });
+    const skillsFacultyDir = copyDisposableSkillsSnapshot(tempRoot);
 
     const snap = snapshotFiles(workspaceDir, variant.immutableFiles);
     if (!snap.ok) {
       throw new Error(`Immutable snapshot failed:\n${snap.errors.join("\n")}`);
     }
 
-    const lastMessagePath = cli === "codex" ? path.join(tempRoot, "last-message.txt") : null;
-    const prompt = buildAgentPrompt({ scenario, variant });
+    const lastMessagePath =
+      cli === "codex" ? path.join(tempRoot, "last-message.txt") : null;
+    const prompt = buildAgentPrompt({ scenario, variant, skillsFacultyDir });
     const invocation = buildCliInvocation({
       cli,
       model: opts.model,
       workspaceDir,
+      skillsFacultyDir,
       prompt,
       lastMessagePath,
     });
@@ -291,6 +309,7 @@ function runDryRun(opts) {
     console.log(`CLI:      ${cli}${opts.model ? ` (model: ${opts.model})` : ""}`);
     console.log(`Timeout:  ${opts.timeoutMs} ms`);
     console.log(`Temp dir: ${workspaceDir} (cleaned up on exit)`);
+    console.log(`Skills:   ${skillsFacultyDir} (disposable copy, cleaned up on exit)`);
     console.log(`Immutable files snapshotted: ${Object.keys(snap.hashes).length}`);
     for (const [relPath, hash] of Object.entries(snap.hashes)) {
       console.log(`  - ${relPath} (sha256:${hash.slice(0, 12)})`);
@@ -311,27 +330,72 @@ function runDryRun(opts) {
   }
 }
 
-function executeChild({ command, args, cwd, timeoutMs }) {
+function signalProcessTree(child, signal) {
+  if (process.platform !== "win32" && typeof child.pid === "number") {
+    try {
+      process.kill(-child.pid, signal);
+      return;
+    } catch {
+      // Fall through to direct child signal if process group already exited.
+    }
+  }
+  try {
+    child.kill(signal);
+  } catch {
+    // Ignore if already exited.
+  }
+}
+
+export function executeChild({
+  command,
+  args,
+  cwd,
+  timeoutMs,
+  killGraceMs = DEFAULT_KILL_GRACE_MS,
+  env = process.env,
+}) {
   return new Promise((resolve) => {
     const startedAt = new Date();
     let stdout = "";
     let stderr = "";
     let timedOut = false;
     let spawnError = null;
+    let settled = false;
     let killTimer = null;
 
     const child = spawn(command, args, {
       cwd,
+      detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
-      env: process.env,
+      env,
     });
+
+    function finish({ exitCode, signal }) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (killTimer) clearTimeout(killTimer);
+      resolve({
+        exitCode,
+        signal,
+        timedOut,
+        spawnError,
+        stdout,
+        stderr,
+        startedAt,
+        finishedAt: new Date(),
+      });
+    }
 
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
+      signalProcessTree(child, "SIGTERM");
       killTimer = setTimeout(() => {
-        child.kill("SIGKILL");
-      }, 5000);
+        signalProcessTree(child, "SIGKILL");
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        finish({ exitCode: null, signal: "SIGKILL" });
+      }, killGraceMs);
     }, timeoutMs);
 
     child.stdout.on("data", (chunk) => {
@@ -344,33 +408,11 @@ function executeChild({ command, args, cwd, timeoutMs }) {
 
     child.on("error", (err) => {
       spawnError = err;
-      clearTimeout(timer);
-      if (killTimer) clearTimeout(killTimer);
-      resolve({
-        exitCode: null,
-        signal: null,
-        timedOut,
-        spawnError,
-        stdout,
-        stderr,
-        startedAt,
-        finishedAt: new Date(),
-      });
+      finish({ exitCode: null, signal: null });
     });
 
     child.on("close", (code, signal) => {
-      clearTimeout(timer);
-      if (killTimer) clearTimeout(killTimer);
-      resolve({
-        exitCode: code,
-        signal,
-        timedOut,
-        spawnError,
-        stdout,
-        stderr,
-        startedAt,
-        finishedAt: new Date(),
-      });
+      finish({ exitCode: code, signal });
     });
   });
 }
@@ -388,28 +430,33 @@ async function runLiveScenario(opts) {
   const workspaceDir = path.join(runDir, "workspace");
 
   fs.cpSync(workspaceSrc, workspaceDir, { recursive: true });
+  const skillsFacultyDir = copyDisposableSkillsSnapshot(runDir);
 
   const snap = snapshotFiles(workspaceDir, variant.immutableFiles);
   if (!snap.ok) {
     throw new Error(`Immutable snapshot failed:\n${snap.errors.join("\n")}`);
   }
+  const baselineWorkspaceHashes = snapshotWorkspace(workspaceDir);
   const initialLedgerContent = fs.readFileSync(path.join(workspaceDir, "AGENTS.md"), "utf8");
   const initialFiles = listWorkspaceFiles(workspaceDir);
 
   const lastMessagePath =
     opts.cli === "codex" ? path.join(runDir, "last-message.txt") : null;
-  const prompt = buildAgentPrompt({ scenario, variant });
+  const prompt = buildAgentPrompt({ scenario, variant, skillsFacultyDir });
   fs.writeFileSync(path.join(runDir, "prompt.txt"), prompt, "utf8");
 
   const invocation = buildCliInvocation({
     cli: opts.cli,
     model: opts.model,
     workspaceDir,
+    skillsFacultyDir,
     prompt,
     lastMessagePath,
   });
 
-  console.log(`Running scenario "${scenario.id}" (variant: ${variant.variantId}) via ${opts.cli}...`);
+  console.log(
+    `Running scenario "${scenario.id}" (variant: ${variant.variantId}) via ${opts.cli}...`
+  );
   console.log(`Run directory: ${path.relative(REPO_ROOT, runDir)}`);
 
   const execResult = await executeChild({
@@ -426,6 +473,7 @@ async function runLiveScenario(opts) {
     workspaceDir,
     variant,
     baselineHashes: snap.hashes,
+    baselineWorkspaceHashes,
     initialLedgerContent,
     initialFiles,
     startedAt: execResult.startedAt,
@@ -434,7 +482,13 @@ async function runLiveScenario(opts) {
 
   const durationMs = execResult.finishedAt.getTime() - execResult.startedAt.getTime();
   const cliOk = !execResult.spawnError && !execResult.timedOut && execResult.exitCode === 0;
-  const overallOk = cliOk && evalResult.ok;
+  const deterministicOk = cliOk && evalResult.ok;
+  const behavioralReviewRequired = variant.expectedBehavior.length > 0;
+  const status = !deterministicOk
+    ? "fail"
+    : behavioralReviewRequired
+      ? "deterministic-pass-needs-review"
+      : "pass";
 
   const summary = {
     scenarioId: scenario.id,
@@ -451,8 +505,9 @@ async function runLiveScenario(opts) {
     timedOut: execResult.timedOut,
     spawnError: execResult.spawnError ? execResult.spawnError.message : null,
     cliOk,
-    assertionsOk: evalResult.ok,
-    overallOk,
+    deterministicChecksPassed: evalResult.ok,
+    behavioralReviewRequired,
+    status,
     checks: evalResult.checks,
     expectedBehavior: variant.expectedBehavior,
   };
@@ -463,8 +518,15 @@ async function runLiveScenario(opts) {
     "utf8"
   );
 
+  const resultLabel =
+    status === "fail"
+      ? "FAIL"
+      : status === "deterministic-pass-needs-review"
+        ? "DETERMINISTIC CHECKS PASSED (behavioral review required)"
+        : "PASS";
+
   console.log("\n=== Evaluation Summary ===");
-  console.log(`Result:   ${overallOk ? "PASS" : "FAIL"}`);
+  console.log(`Result:   ${resultLabel}`);
   console.log(`Scenario: ${scenario.id} (${variant.variantId})`);
   console.log(`CLI:      ${opts.cli}${opts.model ? ` / ${opts.model}` : ""}`);
   console.log(`Duration: ${(durationMs / 1000).toFixed(1)}s`);
@@ -473,7 +535,9 @@ async function runLiveScenario(opts) {
   } else if (execResult.timedOut) {
     console.log(`CLI Err:  Timed out after ${opts.timeoutMs} ms`);
   } else {
-    console.log(`Exit:     ${execResult.exitCode}${execResult.signal ? ` (signal ${execResult.signal})` : ""}`);
+    console.log(
+      `Exit:     ${execResult.exitCode}${execResult.signal ? ` (signal ${execResult.signal})` : ""}`
+    );
   }
 
   console.log("\nDeterministic checks:");
@@ -490,7 +554,7 @@ async function runLiveScenario(opts) {
   }
   console.log(`\nArtifacts saved under: ${path.relative(REPO_ROOT, runDir)}`);
 
-  return overallOk ? 0 : 1;
+  return deterministicOk ? 0 : 1;
 }
 
 async function main() {

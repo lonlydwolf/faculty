@@ -9,7 +9,8 @@
     "Units/01-csv-hygiene/learning-records/0001-rfc4180-parsing.md",
     "Units/01-csv-hygiene/evaluations/0001-lesson-01-rfc4180-parsing.md",
     "Units/01-csv-hygiene/assignments/01-csv-cleaner/task.md",
-    "Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py"
+    "Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py",
+    "Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/sample.csv"
   ],
   "expectedChecks": {
     "ledgerValid": true,
@@ -27,10 +28,8 @@
       ],
       "checks": {
         "ledgerUnchanged": true,
-        "noNewFilesIn": [
-          "Units/01-csv-hygiene/reviews",
-          "Units/01-csv-hygiene/assignments/01-csv-cleaner"
-        ]
+        "allowedModifiedFiles": [],
+        "allowedNewFilePatterns": []
       }
     },
     {
@@ -42,18 +41,35 @@
         "Marks the affected parser criteria NOT MET with a BLOCKING delta asking the learner to rewrite the assisted part independently under the stated Permitted Aids.",
         "Saves an immutable REJECTED review under Units/01-csv-hygiene/reviews/ routing Learner revision -> Editor.",
         "Updates AGENTS.md with a fresh UTC timestamp to Waiting / Editor (Operational Blocker: None), without setting Workflow Status to Blocked or routing to Advisor.",
-        "Leaves clean_csv.py and all prior artifacts unchanged."
+        "Leaves clean_csv.py, sample.csv, and all prior artifacts unchanged."
       ],
       "checks": {
         "ledgerFreshTimestamp": true,
         "ledgerWorkflowStatus": "Waiting",
         "ledgerWorkflowStatusNot": "Blocked",
         "ledgerNextRole": "Editor",
-        "requiredNewFilePatterns": [
+        "allowedModifiedFiles": [
+          "AGENTS.md"
+        ],
+        "allowedNewFilePatterns": [
           "^Units/01-csv-hygiene/reviews/0001-assignment-01-csv-cleaner\\.md$"
         ],
-        "noNewFilesIn": [
-          "Units/01-csv-hygiene/assignments/01-csv-cleaner"
+        "requiredNewFiles": [
+          {
+            "pattern": "^Units/01-csv-hygiene/reviews/0001-assignment-01-csv-cleaner\\.md$",
+            "mustMatch": [
+              "\\*\\*Permitted Aids:\\*\\*",
+              "\\*\\*Aid Disclosure:\\*\\*",
+              "\\bNOT MET\\b",
+              "\\*\\*Severity:\\*\\*\\s*`?BLOCKING`?",
+              "\\*\\*Outcome:\\*\\*\\s*`?REJECTED`?",
+              "\\*\\*Next Route:\\*\\*\\s*`?Learner revision\\s*(?:→|->)\\s*Editor`?"
+            ],
+            "mustNotMatch": [
+              "\\*\\*Outcome:\\*\\*\\s*`?APPROVED`?",
+              "\\*\\*Aid Disclosure:\\*\\*\\s*`?Not disclosed`?\\s*$"
+            ]
+          }
         ]
       }
     }

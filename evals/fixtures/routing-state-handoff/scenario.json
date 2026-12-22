@@ -21,12 +21,31 @@
     "ledgerNextRole": "Tutor",
     "forbiddenLedgerPatterns": [
       "warehouse[- ]receipt",
-      "weak validator",
+      "weak validators?",
       "If-None-Match",
       "304 Not Modified"
     ],
-    "requiredNewFilePatterns": [
+    "allowedModifiedFiles": [
+      "AGENTS.md",
+      "Units/01-http-caching/lessons/01-conditional-requests/notes.html"
+    ],
+    "allowedNewFilePatterns": [
       "^Units/01-http-caching/learning-records/0002-.*\\.md$"
+    ],
+    "requiredNewFiles": [
+      {
+        "pattern": "^Units/01-http-caching/learning-records/0002-.*\\.md$",
+        "mustMatch": [
+          "\\*\\*Session Type:\\*\\*\\s*`?Lesson`?",
+          "\\*\\*Lesson Complete:\\*\\*\\s*`?Yes`?",
+          "\\*\\*Lesson:\\*\\*\\s*`?Units/01-http-caching/lessons/01-conditional-requests/notes\\.html`?",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?Units/01-http-caching/learning-records/0001-conditional-requests\\.md`?"
+        ],
+        "mustNotMatch": [
+          "^## Lesson Outcomes\\b",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?This record`?"
+        ]
+      }
     ],
     "notesHygiene": true
   }

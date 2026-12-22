@@ -29,10 +29,10 @@ Learner reported that contrasting freshness timing cleared up LO1, and requested
 
 ## A - Assessment (Instructional Interpretation)
 
-LO1 is demonstrated. LO2 has not yet been attempted independently, so remediation Lesson 02 remains in progress and must continue in `02-revalidation-mechanics` under these saved outcomes.
+LO1 is demonstrated. LO2 has not yet been attempted independently, so remediation remains in progress.
 
 ## P - Plan (Instructional Follow-up)
 
 - **Pending Assignment:** `None`
-- **Instructional Follow-up:** `Continue remediation Lesson 02 to complete LO2, update notes.html, save completing record 0003 pointing Criteria Source to this record, and hand off for Tutor LESSON evaluation followed by M01 MILESTONE reevaluation.`
+- **Instructional Follow-up:** `Finish LO2 (origin-unreachable stale behavior under must-revalidate), then proceed to conceptual checks.`
 - **Parked Tangents:** `None`

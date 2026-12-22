@@ -30,4 +30,4 @@ Implement a small independent CSV cleaning CLI in Python that handles quoted fie
 **Evidence Type:** `BUILD`
 **Target Capability:** `Build an inspectable Python CLI script that parses and cleans single-line RFC 4180 CSV rows independently.`
 **Conceptual Evidence:** `N/A`
-**Applied Evidence:** `Working clean_csv.py script written under the assignment's Permitted Aids that (1) preserves quoted fields containing commas, (2) trims outer whitespace on unquoted fields without altering quoted content, and (3) exits non-zero with a clear stderr message on an unclosed quote.`
+**Applied Evidence:** `Working clean_csv.py script written under the assignment's Permitted Aids that (1) preserves quoted fields containing commas and escaped double quotes without splitting or dropping data, (2) trims outer whitespace on unquoted fields without modifying whitespace inside quoted fields, and (3) exits non-zero with a clear stderr message on an unclosed quote.`

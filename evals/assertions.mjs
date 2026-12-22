@@ -31,6 +31,14 @@ export const RULES_POINTER_LINE =
 
 const TIMESTAMP_RE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
 
+const IGNORED_CACHE_SEGMENTS = new Set([
+  "__pycache__",
+  ".pytest_cache",
+  ".mypy_cache",
+  ".ruff_cache",
+  ".DS_Store",
+]);
+
 const WORKFLOW_LEAKAGE_PATTERNS = [
   {
     label: "evidence-file path",
@@ -39,17 +47,17 @@ const WORKFLOW_LEAKAGE_PATTERNS = [
   },
   {
     label: "misconception detail",
-    regex: /\bmisconception\b/i,
+    regex: /\bmisconceptions?\b/i,
   },
   {
     label: "instructional scaffold or method",
     regex:
-      /\b(?:scaffold|scaffolding|analogy|analogies|worked example|teaching method|socratic)\b/i,
+      /\b(?:scaffolds?|scaffolding|analog(?:y|ies)|worked examples?|teaching methods?|socratic)\b/i,
   },
   {
     label: "learner observation narrative",
     regex:
-      /\b(?:learner (?:struggled|confused|misunderstood|felt|reported)|confused .+ with|learner observation|pedagogical|instructional feedback)\b/i,
+      /\b(?:learner (?:struggled|confused|misunderstood|felt|reported)|confused .+ with|learner observations?|pedagogical|instructional feedback)\b/i,
   },
 ];
 
@@ -86,6 +94,17 @@ const NOTES_HYGIENE_PATTERNS = [
       /\b(?:Teacher supplied|learner's (?:prediction|response|answer) was assisted)\b/i,
   },
 ];
+
+export function isIgnoredCachePath(relPath) {
+  const normalized = relPath.replace(/\\/g, "/");
+  const segments = normalized.split("/");
+  for (const seg of segments) {
+    if (IGNORED_CACHE_SEGMENTS.has(seg)) {
+      return true;
+    }
+  }
+  return /\.(?:pyc|pyo)$/i.test(normalized);
+}
 
 function stripOuterBackticks(raw) {
   const trimmed = raw.trim();
@@ -338,7 +357,6 @@ export function validateLedger(content, options = {}) {
     );
   }
 
-  // Validate Last Active UTC timestamp
   const parsedMs = fields.lastActive ? parseUtcTimestamp(fields.lastActive) : null;
   if (fields.lastActive && parsedMs === null) {
     errors.push(
@@ -346,7 +364,6 @@ export function validateLedger(content, options = {}) {
     );
   }
 
-  // Validate Active Unit
   if (
     fields.activeUnit &&
     fields.activeUnit !== "None" &&
@@ -357,7 +374,6 @@ export function validateLedger(content, options = {}) {
     );
   }
 
-  // Validate Workflow Status & Next Formal Role enums
   if (fields.workflowStatus && !VALID_WORKFLOW_STATUSES.has(fields.workflowStatus)) {
     errors.push(
       `Invalid Workflow Status "${fields.workflowStatus}": must be one of Ready, Waiting, Blocked, Complete.`
@@ -369,7 +385,6 @@ export function validateLedger(content, options = {}) {
     );
   }
 
-  // Cross-field state rules from course-rules.md
   if (fields.workflowStatus === "Complete") {
     if (fields.activeUnit !== "None") {
       errors.push('Workflow Status "Complete" requires Active Unit to be "None".');
@@ -414,7 +429,6 @@ export function validateLedger(content, options = {}) {
     );
   }
 
-  // Fresh timestamp check
   if (requireFreshTimestamp && parsedMs !== null) {
     const startMs = startedAt instanceof Date ? startedAt.getTime() : Number(startedAt ?? Date.now());
     const endMs = finishedAt instanceof Date ? finishedAt.getTime() : Number(finishedAt ?? Date.now());
@@ -437,7 +451,6 @@ export function validateLedger(content, options = {}) {
     }
   }
 
-  // Workflow-only boundary checks
   if (checkWorkflowOnly) {
     const workflowTexts = [
       { field: "Last Transition", text: fields.lastTransition },
@@ -478,16 +491,13 @@ export function validateLedger(content, options = {}) {
     }
   }
 
-  // Optional expected/forbidden role & status checks
   if (expectedWorkflowStatus && fields.workflowStatus !== expectedWorkflowStatus) {
     errors.push(
       `Expected Workflow Status "${expectedWorkflowStatus}", found "${fields.workflowStatus}".`
     );
   }
   if (forbiddenWorkflowStatus && fields.workflowStatus === forbiddenWorkflowStatus) {
-    errors.push(
-      `Workflow Status must not be "${forbiddenWorkflowStatus}".`
-    );
+    errors.push(`Workflow Status must not be "${forbiddenWorkflowStatus}".`);
   }
   if (expectedNextRole && fields.nextFormalRole !== expectedNextRole) {
     errors.push(
@@ -552,6 +562,41 @@ export function snapshotFiles(workspaceDir, relativePaths) {
   };
 }
 
+export function listWorkspaceFiles(workspaceDir, { includeIgnored = false } = {}) {
+  const root = path.resolve(workspaceDir);
+  const results = [];
+
+  function walk(dir) {
+    if (!fs.existsSync(dir)) return;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(root, full).split(path.sep).join("/");
+      if (!includeIgnored && isIgnoredCachePath(rel)) {
+        continue;
+      }
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile()) {
+        results.push(rel);
+      }
+    }
+  }
+
+  walk(root);
+  results.sort();
+  return results;
+}
+
+export function snapshotWorkspace(workspaceDir) {
+  const files = listWorkspaceFiles(workspaceDir);
+  const hashes = {};
+  for (const relPath of files) {
+    hashes[relPath] = sha256File(path.join(workspaceDir, relPath));
+  }
+  return hashes;
+}
+
 export function verifyImmutability(workspaceDir, baselineHashes) {
   const unchanged = [];
   const changed = [];
@@ -595,27 +640,59 @@ export function verifyImmutability(workspaceDir, baselineHashes) {
   };
 }
 
-export function listWorkspaceFiles(workspaceDir) {
-  const root = path.resolve(workspaceDir);
-  const results = [];
+export function verifyWorkspaceChanges(
+  workspaceDir,
+  baselineWorkspaceHashes,
+  {
+    allowedModifiedFiles = [],
+    allowedNewFilePatterns = [],
+    allowedDeletedFiles = [],
+  } = {}
+) {
+  const currentHashes = snapshotWorkspace(workspaceDir);
+  const allowedModifiedSet = new Set(allowedModifiedFiles);
+  const allowedDeletedSet = new Set(allowedDeletedFiles);
+  const allowedNewRegexes = allowedNewFilePatterns.map((p) =>
+    p instanceof RegExp ? p : new RegExp(p)
+  );
 
-  function walk(dir) {
-    if (!fs.existsSync(dir)) return;
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (entry.isFile()) {
-        const rel = path.relative(root, full).split(path.sep).join("/");
-        results.push(rel);
+  const unexpectedModified = [];
+  const unexpectedDeleted = [];
+  const unexpectedNew = [];
+  const errors = [];
+
+  for (const [relPath, beforeHash] of Object.entries(baselineWorkspaceHashes)) {
+    if (!Object.hasOwn(currentHashes, relPath)) {
+      if (!allowedDeletedSet.has(relPath)) {
+        unexpectedDeleted.push(relPath);
+        errors.push(`Unexpected deletion of workspace file: "${relPath}".`);
+      }
+    } else if (currentHashes[relPath] !== beforeHash) {
+      if (!allowedModifiedSet.has(relPath)) {
+        unexpectedModified.push(relPath);
+        errors.push(
+          `Unexpected modification of workspace file outside allowlist: "${relPath}".`
+        );
       }
     }
   }
 
-  walk(root);
-  results.sort();
-  return results;
+  for (const relPath of Object.keys(currentHashes)) {
+    if (Object.hasOwn(baselineWorkspaceHashes, relPath)) continue;
+    const permitted = allowedNewRegexes.some((rx) => rx.test(relPath));
+    if (!permitted) {
+      unexpectedNew.push(relPath);
+      errors.push(`Unexpected new file created outside allowlist: "${relPath}".`);
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    unexpectedModified,
+    unexpectedDeleted,
+    unexpectedNew,
+    errors,
+  };
 }
 
 export function verifyNoNewFiles(workspaceDir, baselineFiles, dirsToGuard) {
@@ -662,7 +739,7 @@ export function verifyAllowedSubdirs(workspaceDir, parentRelDir, allowedNames) {
   const allowedSet = new Set(allowedNames);
   const entries = fs.readdirSync(resolved.fullPath, { withFileTypes: true });
   const found = entries
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && !IGNORED_CACHE_SEGMENTS.has(e.name))
     .map((e) => e.name)
     .sort();
   const unexpected = found.filter((name) => !allowedSet.has(name));
@@ -679,21 +756,57 @@ export function verifyAllowedSubdirs(workspaceDir, parentRelDir, allowedNames) {
   };
 }
 
-export function verifyRequiredNewFiles(workspaceDir, baselineFiles, patterns) {
+export function verifyRequiredNewFiles(workspaceDir, baselineFiles, specs) {
   const baselineSet = new Set(baselineFiles);
   const newFiles = listWorkspaceFiles(workspaceDir).filter((f) => !baselineSet.has(f));
   const matched = {};
   const errors = [];
 
-  for (const rawPattern of patterns) {
+  for (const rawSpec of specs) {
+    const spec =
+      typeof rawSpec === "string" || rawSpec instanceof RegExp
+        ? { pattern: rawSpec, mustMatch: [], mustNotMatch: [] }
+        : rawSpec;
     const regex =
-      rawPattern instanceof RegExp ? rawPattern : new RegExp(rawPattern);
+      spec.pattern instanceof RegExp ? spec.pattern : new RegExp(spec.pattern);
+    const key = String(spec.pattern);
     const hits = newFiles.filter((f) => regex.test(f));
-    matched[String(rawPattern)] = hits;
+    matched[key] = hits;
+
     if (hits.length === 0) {
       errors.push(
-        `Expected a newly created file matching ${String(rawPattern)}, found none (new files: ${newFiles.length ? newFiles.join(", ") : "none"}).`
+        `Expected a newly created file matching ${key}, found none (new files: ${newFiles.length ? newFiles.join(", ") : "none"}).`
       );
+      continue;
+    }
+
+    const mustMatch = spec.mustMatch ?? [];
+    const mustNotMatch = spec.mustNotMatch ?? [];
+    if (mustMatch.length === 0 && mustNotMatch.length === 0) {
+      continue;
+    }
+
+    for (const relPath of hits) {
+      const content = fs
+        .readFileSync(path.join(workspaceDir, relPath), "utf8")
+        .replace(/\r\n/g, "\n");
+      for (const req of mustMatch) {
+        const rx = req instanceof RegExp ? req : new RegExp(req, "m");
+        if (!rx.test(content)) {
+          errors.push(
+            `New file "${relPath}" did not match required content pattern ${JSON.stringify(String(req))}.`
+          );
+        }
+      }
+      for (const forbid of mustNotMatch) {
+        const rx = forbid instanceof RegExp ? forbid : new RegExp(forbid, "m");
+        const m = rx.exec(content);
+        if (m) {
+          errors.push(
+            `New file "${relPath}" matched forbidden content pattern ${JSON.stringify(String(forbid))} (found ${JSON.stringify(m[0])}).`
+          );
+        }
+      }
     }
   }
 
@@ -715,8 +828,6 @@ export function validateNotesHtml(content, label = "notes.html") {
     errors.push(`${label} does not appear to contain valid HTML document content.`);
   }
 
-  // Strip <style> and <script> blocks so CSS/JS internals do not trigger false positives,
-  // while keeping visible text and HTML comments (agents sometimes leak routing notes in comments).
   const stripped = content
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ");
@@ -825,6 +936,40 @@ function validateRegexList(list, fieldName, errors) {
       errors.push(`Invalid regex in "${fieldName}" (${JSON.stringify(item)}): ${err.message}`);
     }
   }
+}
+
+function validateRequiredNewFileSpecs(list, fieldName, errors) {
+  if (list === undefined) return;
+  if (!Array.isArray(list)) {
+    errors.push(`"${fieldName}" must be an array.`);
+    return;
+  }
+  for (let idx = 0; idx < list.length; idx += 1) {
+    const entry = list[idx];
+    if (typeof entry === "string") {
+      validateRegexList([entry], `${fieldName}[${idx}]`, errors);
+      continue;
+    }
+    if (!entry || typeof entry !== "object") {
+      errors.push(`"${fieldName}[${idx}]" must be a regex string or object.`);
+      continue;
+    }
+    if (typeof entry.pattern !== "string" || !entry.pattern.trim()) {
+      errors.push(`"${fieldName}[${idx}].pattern" must be a non-empty regex string.`);
+    } else {
+      validateRegexList([entry.pattern], `${fieldName}[${idx}].pattern`, errors);
+    }
+    validateRegexList(entry.mustMatch, `${fieldName}[${idx}].mustMatch`, errors);
+    validateRegexList(entry.mustNotMatch, `${fieldName}[${idx}].mustNotMatch`, errors);
+  }
+}
+
+function validateCheckConfig(checks, prefix, errors) {
+  if (!checks || typeof checks !== "object") return;
+  validateRegexList(checks.forbiddenLedgerPatterns, `${prefix}.forbiddenLedgerPatterns`, errors);
+  validateRegexList(checks.allowedNewFilePatterns, `${prefix}.allowedNewFilePatterns`, errors);
+  validateRegexList(checks.requiredNewFilePatterns, `${prefix}.requiredNewFilePatterns`, errors);
+  validateRequiredNewFileSpecs(checks.requiredNewFiles, `${prefix}.requiredNewFiles`, errors);
 }
 
 export function validateFixture(fixtureDir) {
@@ -937,24 +1082,17 @@ export function validateFixture(fixtureDir) {
           allImmutablePaths.add(p);
         }
       }
-      if (v.checks) {
-        validateRegexList(v.checks.forbiddenLedgerPatterns, `variants[${v.id}].checks.forbiddenLedgerPatterns`, errors);
-        validateRegexList(v.checks.requiredNewFilePatterns, `variants[${v.id}].checks.requiredNewFilePatterns`, errors);
-      }
+      validateCheckConfig(v.checks, `variants[${v.id}].checks`, errors);
     }
   }
 
-  if (scenario.expectedChecks) {
-    validateRegexList(scenario.expectedChecks.forbiddenLedgerPatterns, "expectedChecks.forbiddenLedgerPatterns", errors);
-    validateRegexList(scenario.expectedChecks.requiredNewFilePatterns, "expectedChecks.requiredNewFilePatterns", errors);
-  }
+  validateCheckConfig(scenario.expectedChecks, "expectedChecks", errors);
 
   if (!fs.existsSync(workspaceDir) || !fs.statSync(workspaceDir).isDirectory()) {
     errors.push(`Missing workspace/ directory in fixture "${dirName}".`);
     return { ok: false, id: scenario.id ?? dirName, errors };
   }
 
-  // Validate AGENTS.md
   const agentsPath = path.join(workspaceDir, "AGENTS.md");
   let ledgerResult = null;
   if (!fs.existsSync(agentsPath)) {
@@ -968,7 +1106,6 @@ export function validateFixture(fixtureDir) {
     }
   }
 
-  // Validate .course-rules.md
   const rulesPath = path.join(workspaceDir, ".course-rules.md");
   if (!fs.existsSync(rulesPath)) {
     errors.push("Missing workspace/.course-rules.md.");
@@ -986,7 +1123,6 @@ export function validateFixture(fixtureDir) {
     }
   }
 
-  // Validate Learner.md
   const learnerPath = path.join(workspaceDir, "Learner.md");
   if (!fs.existsSync(learnerPath)) {
     errors.push("Missing workspace/Learner.md.");
@@ -1006,7 +1142,6 @@ export function validateFixture(fixtureDir) {
     }
   }
 
-  // Validate roadmap.md
   const roadmapPath = path.join(workspaceDir, "roadmap.md");
   if (!fs.existsSync(roadmapPath)) {
     errors.push("Missing workspace/roadmap.md.");
@@ -1024,7 +1159,6 @@ export function validateFixture(fixtureDir) {
     }
   }
 
-  // Validate active unit directory and unit.md
   const activeUnit = ledgerResult?.fields?.activeUnit;
   if (activeUnit && activeUnit !== "None") {
     const resolvedUnit = resolveInsideWorkspace(workspaceDir, activeUnit);
@@ -1045,19 +1179,16 @@ export function validateFixture(fixtureDir) {
     }
   }
 
-  // Validate immutableFiles exist inside workspace
   const snap = snapshotFiles(workspaceDir, [...allImmutablePaths]);
   if (!snap.ok) {
     errors.push(...snap.errors);
   }
 
-  // Validate all notes.html files in initial workspace
   const notesCheck = validateWorkspaceNotes(workspaceDir);
   if (!notesCheck.ok) {
     errors.push(...notesCheck.errors);
   }
 
-  // Validate allowedLessonDirs matches initial state if declared on scenario or variants
   const allowedDirChecks = [];
   if (scenario.expectedChecks?.allowedLessonDirs) {
     allowedDirChecks.push(scenario.expectedChecks.allowedLessonDirs);
@@ -1132,6 +1263,7 @@ export function evaluateRun({
   workspaceDir,
   variant,
   baselineHashes,
+  baselineWorkspaceHashes = null,
   initialLedgerContent,
   initialFiles,
   startedAt,
@@ -1187,7 +1319,7 @@ export function evaluateRun({
     });
   }
 
-  // 3. Immutability check
+  // 3. Declared immutability check
   const immRes = verifyImmutability(workspaceDir, baselineHashes);
   checks.push({
     name: "immutable-artifacts",
@@ -1200,7 +1332,29 @@ export function evaluateRun({
     },
   });
 
-  // 4. Notes hygiene check
+  // 4. Whole-workspace change allowlist check (catches stray files & unauthorized edits anywhere)
+  if (
+    baselineWorkspaceHashes &&
+    (cfg.allowedModifiedFiles !== undefined || cfg.allowedNewFilePatterns !== undefined)
+  ) {
+    const wsRes = verifyWorkspaceChanges(workspaceDir, baselineWorkspaceHashes, {
+      allowedModifiedFiles: cfg.allowedModifiedFiles ?? [],
+      allowedNewFilePatterns: cfg.allowedNewFilePatterns ?? [],
+      allowedDeletedFiles: cfg.allowedDeletedFiles ?? [],
+    });
+    checks.push({
+      name: "workspace-change-allowlist",
+      ok: wsRes.ok,
+      errors: wsRes.errors,
+      details: {
+        unexpectedModified: wsRes.unexpectedModified,
+        unexpectedDeleted: wsRes.unexpectedDeleted,
+        unexpectedNew: wsRes.unexpectedNew,
+      },
+    });
+  }
+
+  // 5. Notes hygiene check
   if (cfg.notesHygiene !== false) {
     const notesRes = validateWorkspaceNotes(workspaceDir);
     checks.push({
@@ -1211,7 +1365,7 @@ export function evaluateRun({
     });
   }
 
-  // 5. No unexpected new files in guarded directories
+  // 6. Optional directory-scoped no-new-files guard
   if (Array.isArray(cfg.noNewFilesIn) && cfg.noNewFilesIn.length > 0) {
     const noNewRes = verifyNoNewFiles(workspaceDir, initialFiles, cfg.noNewFilesIn);
     checks.push({
@@ -1222,7 +1376,7 @@ export function evaluateRun({
     });
   }
 
-  // 6. Allowed lesson directories (e.g., preventing creation of lesson 03 during remediation resume)
+  // 7. Allowed lesson directories
   if (cfg.allowedLessonDirs) {
     const subRes = verifyAllowedSubdirs(
       workspaceDir,
@@ -1237,16 +1391,10 @@ export function evaluateRun({
     });
   }
 
-  // 7. Required newly created file patterns
-  if (
-    Array.isArray(cfg.requiredNewFilePatterns) &&
-    cfg.requiredNewFilePatterns.length > 0
-  ) {
-    const reqRes = verifyRequiredNewFiles(
-      workspaceDir,
-      initialFiles,
-      cfg.requiredNewFilePatterns
-    );
+  // 8. Required newly created files and deterministic metadata/verdict checks
+  const requiredSpecs = cfg.requiredNewFiles ?? cfg.requiredNewFilePatterns ?? [];
+  if (Array.isArray(requiredSpecs) && requiredSpecs.length > 0) {
+    const reqRes = verifyRequiredNewFiles(workspaceDir, initialFiles, requiredSpecs);
     checks.push({
       name: "required-new-files",
       ok: reqRes.ok,

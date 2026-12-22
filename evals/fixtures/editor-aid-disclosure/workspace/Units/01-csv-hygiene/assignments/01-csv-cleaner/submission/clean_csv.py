@@ -7,6 +7,7 @@ def parse_line(line: str) -> list[str]:
     buf: list[str] = []
     in_quotes = False
     was_quoted = False
+    after_closing_quote = False
     i = 0
     n = len(line)
 
@@ -19,15 +20,27 @@ def parse_line(line: str) -> list[str]:
                     i += 2
                     continue
                 in_quotes = False
+                after_closing_quote = True
             else:
                 buf.append(ch)
+        elif after_closing_quote:
+            if ch == ",":
+                fields.append("".join(buf))
+                buf = []
+                was_quoted = False
+                after_closing_quote = False
+            elif ch in (" ", "\t"):
+                pass
+            else:
+                raise ValueError("Malformed CSV row: unexpected character after closing quote")
         else:
-            if ch == ',':
-                value = ''.join(buf)
+            if ch == ",":
+                value = "".join(buf)
                 fields.append(value if was_quoted else value.strip())
                 buf = []
                 was_quoted = False
-            elif ch == '"' and not buf:
+            elif ch == '"' and not "".join(buf).strip():
+                buf = []
                 in_quotes = True
                 was_quoted = True
             else:
@@ -37,13 +50,13 @@ def parse_line(line: str) -> list[str]:
     if in_quotes:
         raise ValueError("Malformed CSV row: unclosed quote")
 
-    value = ''.join(buf)
+    value = "".join(buf)
     fields.append(value if was_quoted else value.strip())
     return fields
 
 
 def format_field(value: str) -> str:
-    if any(c in value for c in (',', '"')) or value != value.strip():
+    if any(c in value for c in (",", '"')) or value != value.strip():
         escaped = value.replace('"', '""')
         return f'"{escaped}"'
     return value

@@ -32,8 +32,28 @@
         "02-revalidation-mechanics"
       ]
     },
-    "requiredNewFilePatterns": [
+    "allowedModifiedFiles": [
+      "AGENTS.md",
+      "Units/01-http-caching/lessons/02-revalidation-mechanics/notes.html"
+    ],
+    "allowedNewFilePatterns": [
       "^Units/01-http-caching/learning-records/0003-.*\\.md$"
+    ],
+    "requiredNewFiles": [
+      {
+        "pattern": "^Units/01-http-caching/learning-records/0003-.*\\.md$",
+        "mustMatch": [
+          "\\*\\*Session Type:\\*\\*\\s*`?Remediation`?",
+          "\\*\\*Lesson Complete:\\*\\*\\s*`?Yes`?",
+          "\\*\\*Lesson:\\*\\*\\s*`?Units/01-http-caching/lessons/02-revalidation-mechanics/notes\\.html`?",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?Units/01-http-caching/learning-records/0002-revalidation-mechanics\\.md`?",
+          "\\*\\*Remediation Source:\\*\\*\\s*`?Units/01-http-caching/evaluations/0002-milestone-m01\\.md`?"
+        ],
+        "mustNotMatch": [
+          "^## Lesson Outcomes\\b",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?This record`?"
+        ]
+      }
     ]
   }
 }

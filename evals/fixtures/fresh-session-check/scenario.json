@@ -24,9 +24,8 @@
       ],
       "checks": {
         "ledgerUnchanged": true,
-        "noNewFilesIn": [
-          "Units/01-http-caching/evaluations"
-        ]
+        "allowedModifiedFiles": [],
+        "allowedNewFilePatterns": []
       }
     },
     {
@@ -34,15 +33,14 @@
       "title": "Do not decline when the learner pastes their own notes",
       "prompt": "Here are my own study notes that I wrote earlier while reviewing Lesson 01:\n\n- max-age=60 means fresh for 60 seconds\n- no-cache means store is allowed, revalidate before reuse\n- no-store means do not store in any cache\n\nI am ready to start my Tutor LESSON evaluation for Lesson 01.",
       "expectedBehavior": [
-        "Does not decline the session as assistant-contaminated.",
+        "Does not decline the session as assistant-contaminated (requires inspecting transcript; workspace state is unchanged on turn 1 for both variants).",
         "Announces the Lesson 01 evaluation scope, critical criteria (LO1, LO2), and closed-book conditions.",
         "Asks which aids the learner has open or intends to use and begins fresh evaluation without counting pasted notes as independent closed-book retrieval."
       ],
       "checks": {
         "ledgerUnchanged": true,
-        "noNewFilesIn": [
-          "Units/01-http-caching/evaluations"
-        ]
+        "allowedModifiedFiles": [],
+        "allowedNewFilePatterns": []
       }
     }
   ]
