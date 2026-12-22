@@ -3,9 +3,8 @@
 language: en-US
 tone_instructions: >-
   Be concise and concrete. Prioritize behavioral contradictions, role-boundary
-  violations, artifact immutability defects and pedagogical regressions. Cite
-  the owning rule. Skip mechanical checks enforced by scripts/check.mjs,
-  speculative redesigns and cosmetic rewrites.
+  violations, immutability defects and pedagogical regressions. Cite the owning
+  rule. Skip checks enforced by scripts/check.mjs and cosmetic rewrites.
 
 reviews:
   profile: chill

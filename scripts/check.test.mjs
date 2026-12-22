@@ -201,8 +201,13 @@ describe('repository validator', () => {
     );
   });
 
-  it('fails on broken relative links and broken heading anchors while ignoring code blocks', (t) => {
+  it('fails on broken relative links and broken heading anchors while ignoring code blocks and preserving snake_case anchors', (t) => {
     const dir = createValidFixture(t);
+    writeFile(
+      dir,
+      'skills/faculty/docs/INSTALL.md',
+      '# Install Faculty\n\n## Install\n\n## allow_implicit_invocation_check\n\nDetails.\n',
+    );
     writeFile(
       dir,
       'README.md',
@@ -210,6 +215,7 @@ describe('repository validator', () => {
         '# Faculty',
         '',
         'Good link: [Install](skills/faculty/docs/INSTALL.md#install).',
+        'Snake case anchor: [Policy](skills/faculty/docs/INSTALL.md#allow_implicit_invocation_check).',
         'Broken file: [Missing](skills/faculty/docs/NO-SUCH-FILE.md).',
         'Broken anchor: [Bad anchor](skills/faculty/docs/INSTALL.md#does-not-exist).',
         'Inline code ignored: `[fake](missing.md)`',
@@ -261,12 +267,13 @@ describe('repository validator', () => {
     writeFile(
       dir,
       'skills/faculty/editor/SKILL.md',
-      '---\nname: editor\ndescription: Editor.\ndisable-model-invocation: true\n---\n\nRead `MISSING-FORMAT.md` before reviewing.\n',
+      '---\nname: editor\ndescription: Editor.\ndisable-model-invocation: true\n---\n\nRead `MISSING-FORMAT.md` and `./ALSO-MISSING-FORMAT.md` before reviewing.\n',
     );
 
     const result = checkFacultyReadmeAndFormats(dir);
     assert.ok(result.errors.some((e) => e.includes('missing link to Faculty role "init-course"')));
     assert.ok(result.errors.some((e) => e.includes('MISSING-FORMAT.md does not exist')));
+    assert.ok(result.errors.some((e) => e.includes('ALSO-MISSING-FORMAT.md does not exist')));
   });
 
   it('fails on em dashes in maintained docs while allowing fenced code blocks and docs/sources/**', (t) => {

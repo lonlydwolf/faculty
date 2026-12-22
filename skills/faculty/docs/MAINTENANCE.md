@@ -97,7 +97,7 @@ Keep behavior, format documents and explanations aligned. If a change affects co
 
 Publish reviewed changes to the repository source used by the installation command. Keep the collection README, installation guide and catalog paths current. Each installed skill carries its format documents and other files from its skill directory; the shared explanatory documentation is available in this repository.
 
-When adding another collection, give its skills unique names, add its catalog entry and link its README from the root overview. For Faculty, keep initialization and all six roles available together. A catalog entry groups skills; users still select the individual skills to install.
+Keep initialization and all six roles available together in the Faculty catalog entry. Each role directory needs a unique name and a matching entry in `.claude-plugin/marketplace.json`. A catalog entry groups skills; users still select the individual skills to install.
 
 [Installation](INSTALL.md#update-faculty) explains how users update their installed skills. Describe the behavior changed by an update and any effect on existing courses in the pull request. Source publication makes changes available; users choose when to update.
 

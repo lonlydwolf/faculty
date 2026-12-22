@@ -128,8 +128,8 @@ function stripInlineMarkdown(text) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]*)`/g, '$1')
     .replace(/<[^>]+>/g, '')
-    .replace(/(\*\*|__|~~)(.*?)\1/g, '$2')
-    .replace(/(\*|_)(.*?)\1/g, '$2')
+    .replace(/(^|[^\p{L}\p{N}])(\*\*|__|~~)(?!\s)(.+?)(?<!\s)\2(?=$|[^\p{L}\p{N}])/gu, '$1$3')
+    .replace(/(^|[^\p{L}\p{N}])(\*|_)(?!\s)(.+?)(?<!\s)\2(?=$|[^\p{L}\p{N}])/gu, '$1$3')
     .trim();
 }
 
@@ -583,6 +583,14 @@ export function checkInvocationPolicy(rootDir) {
     }
   }
 
+  for (const dirName of discoverFacultySkillDirs(rootDir)) {
+    if (!EXPECTED_FACULTY_ROLES.includes(dirName)) {
+      errors.push(
+        `skills/faculty/${dirName}: unexpected Faculty skill directory has no classified invocation policy`,
+      );
+    }
+  }
+
   return { errors };
 }
 
@@ -727,7 +735,7 @@ export function checkFacultyReadmeAndFormats(rootDir) {
 
   // Check every *-FORMAT.md referenced by any role exists
   const skillDirs = discoverFacultySkillDirs(rootDir);
-  const formatRefRe = /(?:^|[^A-Za-z0-9_./-])([A-Z0-9]+(?:-[A-Z0-9]+)*-FORMAT\.md)\b/g;
+  const formatRefRe = /(?:^|[^A-Za-z0-9_./-])(?:\.\/)?([A-Z0-9]+(?:-[A-Z0-9]+)*-FORMAT\.md)\b/g;
 
   for (const role of skillDirs) {
     const roleDir = path.join(facultyDir, role);
@@ -858,6 +866,20 @@ function main() {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+function isMainModule() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  const scriptRealPath = fs.realpathSync(fileURLToPath(import.meta.url));
+  let entryRealPath;
+  try {
+    entryRealPath = fs.realpathSync(process.argv[1]);
+  } catch {
+    entryRealPath = path.resolve(process.argv[1]);
+  }
+  return pathToFileURL(scriptRealPath).href === pathToFileURL(entryRealPath).href;
+}
+
+if (isMainModule()) {
   main();
 }
