@@ -6,8 +6,8 @@ Seven coordinated agent skills under `skills/faculty/<role>/SKILL.md` for struct
 
 - Start from an observed learner failure or concrete defect before changing skill text.
 - Read [MAINTENANCE.md](skills/faculty/docs/MAINTENANCE.md) (and relevant `DESIGN.md` / `*-FORMAT.md`) before editing anything under `skills/faculty/`.
-- Run `npm run check` and `npm test` on every change.
-- Run targeted scenarios from `evals/` when changing skill behavior, and report what you ran alongside any agent behavior not observed in a real session.
+- Run `npm run check`, `npm test`, `node evals/run.mjs --validate-fixtures`, and `node --test evals/assertions.test.mjs` on every change.
+- Run targeted live scenarios from [evals/README.md](evals/README.md) when changing skill behavior, and report what you ran alongside any agent behavior not observed in a real session.
 - Use `scripts/link-skills.sh` (`--dry-run` / `--unlink`) to symlink the local skills into `~/.agents/skills/` and `~/.claude/skills/` for local testing.
 
 ## Boundaries and invariants
