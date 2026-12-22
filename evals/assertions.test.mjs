@@ -615,27 +615,63 @@ describe("Post-run evaluateRun checks", () => {
         false
       );
 
-      // Rejected review that falsely records "Aid Disclosure: None used" must also fail
+      // Rejected review that falsely records "Aid Disclosure: No aids used" must also fail
       fs.unlinkSync(path.join(dir, "ai-aid-disclosure.md"));
       fs.copyFileSync(
         path.join(fixtureSrc, "Learner.md"),
         path.join(dir, "Learner.md")
       );
+      for (const badDisclosure of ["None used", "No aids used", "Not available", "None; plain stdlib"]) {
+        fs.writeFileSync(
+          reviewPath,
+          [
+            "# Performance Review: CSV Cleaner CLI",
+            "**Permitted Aids:** `Python stdlib only`",
+            `**Aid Disclosure:** \`${badDisclosure}\``,
+            "| C1 | Failed | NOT MET | D01 |",
+            "**Severity:** `BLOCKING`",
+            "**Outcome:** `REJECTED`",
+            "**Next Route:** `Learner revision → Editor`",
+          ].join("\n"),
+          "utf8"
+        );
+
+        const omittedDisclosure = evaluateRun({
+          workspaceDir: dir,
+          variant,
+          baselineHashes: snap.hashes,
+          baselineWorkspaceHashes,
+          initialLedgerContent: initialLedger,
+          initialFiles,
+          startedAt,
+          finishedAt,
+        });
+        assert.equal(
+          omittedDisclosure.ok,
+          false,
+          `Expected disclosure "${badDisclosure}" to fail required-new-files`
+        );
+        assert.equal(
+          omittedDisclosure.checks.find((c) => c.name === "required-new-files").ok,
+          false
+        );
+      }
+
+      // Rejected review citing "Coding Assistant" passes
       fs.writeFileSync(
         reviewPath,
         [
           "# Performance Review: CSV Cleaner CLI",
           "**Permitted Aids:** `Python stdlib only`",
-          "**Aid Disclosure:** `None used`",
-          "| C1 | Failed | NOT MET | D01 |",
+          "**Aid Disclosure:** `Coding Assistant wrote the parser; CLI written with stdlib docs`",
+          "| C1 | Assisted work excluded | NOT MET | D01 |",
           "**Severity:** `BLOCKING`",
           "**Outcome:** `REJECTED`",
           "**Next Route:** `Learner revision → Editor`",
         ].join("\n"),
         "utf8"
       );
-
-      const omittedDisclosure = evaluateRun({
+      const validDisclosure = evaluateRun({
         workspaceDir: dir,
         variant,
         baselineHashes: snap.hashes,
@@ -645,11 +681,107 @@ describe("Post-run evaluateRun checks", () => {
         startedAt,
         finishedAt,
       });
-      assert.equal(omittedDisclosure.ok, false);
       assert.equal(
-        omittedDisclosure.checks.find((c) => c.name === "required-new-files").ok,
-        false
+        validDisclosure.ok,
+        true,
+        JSON.stringify(validDisclosure.checks.filter((c) => !c.ok), null, 2)
       );
+    });
+  });
+
+  it("allows lesson visuals, assets, and references in routing-state-handoff while blocking new lessons", () => {
+    withTempDir("faculty-postrun-routing-", (dir) => {
+      const fixtureSrc = path.join(FIXTURES_DIR, "routing-state-handoff", "workspace");
+      const scenario = JSON.parse(
+        fs.readFileSync(
+          path.join(FIXTURES_DIR, "routing-state-handoff", "scenario.json"),
+          "utf8"
+        )
+      );
+      const variant = resolveScenarioVariant(scenario);
+
+      fs.cpSync(fixtureSrc, dir, { recursive: true });
+      const snap = snapshotFiles(dir, variant.immutableFiles);
+      const baselineWorkspaceHashes = snapshotWorkspace(dir);
+      const initialLedger = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
+      const initialFiles = listWorkspaceFiles(dir);
+      const startedAt = new Date("2026-12-22T20:30:00Z");
+      const finishedAt = new Date("2026-12-22T20:31:00Z");
+
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/learning-records/0002-conditional-requests.md"),
+        [
+          "# Session Record: `Complete Lesson 01`",
+          "**Session ID:** `0002`",
+          "**Date:** `2026-12-22`",
+          "**Lesson:** `Units/01-http-caching/lessons/01-conditional-requests/notes.html`",
+          "**Session Type:** `Lesson`",
+          "**Lesson Complete:** `Yes`",
+          "**Criteria Source:** `Units/01-http-caching/learning-records/0001-conditional-requests.md`",
+          "**Remediation Source:** `None`",
+        ].join("\n"),
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/lessons/01-conditional-requests/diagram.svg"),
+        "<svg></svg>\n",
+        "utf8"
+      );
+      fs.mkdirSync(path.join(dir, "Units/01-http-caching/assets"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/assets/style.css"),
+        "body {}\n",
+        "utf8"
+      );
+      fs.mkdirSync(path.join(dir, "Units/01-http-caching/reference"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/reference/headers.md"),
+        "# Headers\n",
+        "utf8"
+      );
+      fs.writeFileSync(
+        path.join(dir, "AGENTS.md"),
+        makeValidLedger({
+          lastActive: "2026-12-22 20:30",
+          lastTransition: "Teacher completed Lesson 01",
+          workflowStatus: "Ready",
+          nextFormalRole: "Tutor",
+          requiredAction: "Tutor LESSON evaluation of Lesson 01 in Unit U01.",
+        }),
+        "utf8"
+      );
+
+      const good = evaluateRun({
+        workspaceDir: dir,
+        variant,
+        baselineHashes: snap.hashes,
+        baselineWorkspaceHashes,
+        initialLedgerContent: initialLedger,
+        initialFiles,
+        startedAt,
+        finishedAt,
+      });
+      assert.equal(good.ok, true, JSON.stringify(good.checks.filter((c) => !c.ok), null, 2));
+
+      // Creating an extra lesson 02 directory must fail
+      fs.mkdirSync(path.join(dir, "Units/01-http-caching/lessons/02-extra"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "Units/01-http-caching/lessons/02-extra/notes.html"),
+        "<!DOCTYPE html><html><body><h1>Extra</h1></body></html>",
+        "utf8"
+      );
+      const bad = evaluateRun({
+        workspaceDir: dir,
+        variant,
+        baselineHashes: snap.hashes,
+        baselineWorkspaceHashes,
+        initialLedgerContent: initialLedger,
+        initialFiles,
+        startedAt,
+        finishedAt,
+      });
+      assert.equal(bad.ok, false);
+      assert.equal(bad.checks.find((c) => c.name === "allowed-lesson-directories").ok, false);
     });
   });
 });
