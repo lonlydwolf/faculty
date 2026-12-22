@@ -161,7 +161,10 @@ link_one() {
     if [ "$DRY_RUN" = true ]; then
       echo "[dry-run] update symlink: $target_path -> $link_dest (was $current_dest)"
     else
-      ln -sfn "$link_dest" "$target_path"
+      if ! ln -sfn "$link_dest" "$target_path"; then
+        echo "Error: failed to update symlink $target_path -> $link_dest" >&2
+        return 1
+      fi
       verify_skill_link "$target_path"
       echo "updated: $target_path -> $link_dest (was $current_dest)"
     fi
@@ -178,7 +181,10 @@ link_one() {
   if [ "$DRY_RUN" = true ]; then
     echo "[dry-run] ln -s $link_dest $target_path"
   else
-    ln -s "$link_dest" "$target_path"
+    if ! ln -s "$link_dest" "$target_path"; then
+      echo "Error: failed to create symlink $target_path -> $link_dest" >&2
+      return 1
+    fi
     verify_skill_link "$target_path"
     echo "linked: $target_path -> $link_dest"
   fi
@@ -270,13 +276,23 @@ else
   fi
 
   for skill in "${SKILLS[@]}"; do
-    if link_one "$AGENTS_SKILLS_DIR/$skill" "$FACULTY_DIR/$skill" "agents" "$skill"; then
+    rc=0
+    link_one "$AGENTS_SKILLS_DIR/$skill" "$FACULTY_DIR/$skill" "agents" "$skill" || rc=$?
+    if [ "$rc" -eq 0 ]; then
       if [ "$SAME_DIR" = false ]; then
-        link_one "$CLAUDE_SKILLS_DIR/$skill" "$(claude_target_for "$skill")" "claude" "$skill" || true
+        claude_rc=0
+        link_one "$CLAUDE_SKILLS_DIR/$skill" "$(claude_target_for "$skill")" "claude" "$skill" || claude_rc=$?
+        if [ "$claude_rc" -eq 1 ]; then
+          exit 1
+        fi
       fi
-    elif [ "$SAME_DIR" = false ]; then
-      echo "WARN: skipping $CLAUDE_SKILLS_DIR/$skill (paired target $AGENTS_SKILLS_DIR/$skill was skipped)" >&2
-      skipped=$((skipped + 1))
+    elif [ "$rc" -eq 2 ]; then
+      if [ "$SAME_DIR" = false ]; then
+        echo "WARN: skipping $CLAUDE_SKILLS_DIR/$skill (paired target $AGENTS_SKILLS_DIR/$skill was skipped)" >&2
+        skipped=$((skipped + 1))
+      fi
+    else
+      exit "$rc"
     fi
   done
 fi

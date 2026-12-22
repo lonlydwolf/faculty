@@ -233,6 +233,28 @@ describe('repository validator', () => {
     assert.ok(links.errors.some((e) => e.includes('#does-not-exist')));
   });
 
+  it('requires exact backtick run lengths for code spans and avoids heading slug collisions', (t) => {
+    const dir = createValidFixture(t);
+    writeFile(
+      dir,
+      'skills/faculty/docs/TEST-SLUGS.md',
+      [
+        '# A',
+        '',
+        '## A-1',
+        '',
+        '## A',
+        '',
+        'Valid link to third heading: [third](#a-2).',
+        'Unmatched single backtick before double backticks: ` [broken](MISSING.md) ``',
+      ].join('\n'),
+    );
+
+    const links = checkMarkdownLinks(dir);
+    assert.equal(links.errors.length, 1, `Expected 1 link error, got:\n${links.errors.join('\n')}`);
+    assert.ok(links.errors[0].includes('MISSING.md'));
+  });
+
   it('fails on unlisted skill directory, dangling marketplace entry, and parent skills/faculty/SKILL.md', (t) => {
     const dir = createValidFixture(t);
     writeFile(

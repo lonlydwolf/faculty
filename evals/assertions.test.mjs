@@ -873,13 +873,19 @@ describe("Runner CLI invocation and timeout handling", () => {
       assert.equal(res.timedOut, true);
       const gcPid = Number(fs.readFileSync(pidFile, "utf8").trim());
       assert.ok(Number.isInteger(gcPid) && gcPid > 0);
-      // Wait briefly for OS reaping, then confirm the grandchild is gone
+      // Wait briefly for OS reaping, then confirm the grandchild is no longer running
       await new Promise((r) => setTimeout(r, 100));
       let alive = true;
       try {
         process.kill(gcPid, 0);
+        if (process.platform === "linux") {
+          const statText = fs.readFileSync(`/proc/${gcPid}/stat`, "utf8");
+          const rparen = statText.lastIndexOf(")");
+          const state = rparen !== -1 ? statText.slice(rparen + 2).trim().charAt(0) : "";
+          if (state === "Z") alive = false;
+        }
       } catch (err) {
-        if (err.code === "ESRCH") alive = false;
+        if (err.code === "ESRCH" || err.code === "ENOENT") alive = false;
       }
       if (alive) {
         try {
@@ -934,8 +940,14 @@ describe("Runner CLI invocation and timeout handling", () => {
       let alive = true;
       try {
         process.kill(childPid, 0);
+        if (process.platform === "linux") {
+          const statText = fs.readFileSync(`/proc/${childPid}/stat`, "utf8");
+          const rparen = statText.lastIndexOf(")");
+          const state = rparen !== -1 ? statText.slice(rparen + 2).trim().charAt(0) : "";
+          if (state === "Z") alive = false;
+        }
       } catch (err) {
-        if (err.code === "ESRCH") alive = false;
+        if (err.code === "ESRCH" || err.code === "ENOENT") alive = false;
       }
       if (alive) {
         try {
@@ -943,6 +955,59 @@ describe("Runner CLI invocation and timeout handling", () => {
         } catch {}
       }
       assert.equal(alive, false, `Detached child PID ${childPid} survived runner SIGINT`);
+    });
+  });
+
+  it("decodes multi-byte UTF-8 characters split across stdout buffer boundaries", async () => {
+    const res = await executeChild({
+      command: process.execPath,
+      args: [
+        "-e",
+        'process.stdout.write(Buffer.from([0xe2])); setTimeout(() => process.stdout.write(Buffer.from([0x86, 0x92])), 20);',
+      ],
+      cwd: process.cwd(),
+      timeoutMs: 5000,
+    });
+    assert.equal(res.stdout, "→");
+  });
+
+  it("rejects unauthorized symlinks and post-run Active Unit paths pointing to missing units", () => {
+    withTempDir("faculty-symlink-unit-", (dir) => {
+      const src = path.join(FIXTURES_DIR, "editor-aid-disclosure", "workspace");
+      fs.cpSync(src, dir, { recursive: true });
+      const initialLedger = fs.readFileSync(path.join(dir, "AGENTS.md"), "utf8");
+      const initialFiles = listWorkspaceFiles(dir);
+      const baselineWorkspaceHashes = snapshotWorkspace(dir);
+
+      // Add a dangling symlink outside allowlist
+      fs.symlinkSync("/nonexistent/target", path.join(dir, "ai-aid-disclosure.md"));
+      const changeRes = verifyWorkspaceChanges(dir, baselineWorkspaceHashes, {
+        allowedModifiedFiles: [],
+        allowedNewFilePatterns: [],
+      });
+      assert.equal(changeRes.ok, false);
+      assert.ok(changeRes.unexpectedNew.includes("ai-aid-disclosure.md"));
+      fs.unlinkSync(path.join(dir, "ai-aid-disclosure.md"));
+
+      // Rewrite Active Unit to a nonexistent unit directory
+      const brokenLedger = initialLedger.replace(
+        "**Active Unit:** `Units/01-csv-hygiene/`",
+        "**Active Unit:** `Units/99-missing/`"
+      );
+      fs.writeFileSync(path.join(dir, "AGENTS.md"), brokenLedger, "utf8");
+      const evalRes = evaluateRun({
+        workspaceDir: dir,
+        variant: { checks: { ledgerValid: true } },
+        baselineHashes: {},
+        baselineWorkspaceHashes,
+        initialLedgerContent: initialLedger,
+        initialFiles,
+        startedAt: new Date("2026-11-10T10:00:00Z"),
+        finishedAt: new Date("2026-11-10T10:05:00Z"),
+      });
+      const ledgerCheck = evalRes.checks.find((c) => c.name === "ledger-template-and-workflow");
+      assert.equal(ledgerCheck.ok, false);
+      assert.ok(ledgerCheck.errors.some((e) => e.includes("Units/99-missing/")));
     });
   });
 });

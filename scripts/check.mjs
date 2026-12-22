@@ -108,13 +108,31 @@ function maskInlineCode(line) {
       while (i + ticks < line.length && line[i + ticks] === '`') {
         ticks += 1;
       }
-      const closer = '`'.repeat(ticks);
-      const end = line.indexOf(closer, i + ticks);
+      let search = i + ticks;
+      let end = -1;
+      while (search < line.length) {
+        if (line[search] === '`') {
+          let run = 0;
+          while (search + run < line.length && line[search + run] === '`') {
+            run += 1;
+          }
+          if (run === ticks) {
+            end = search;
+            break;
+          }
+          search += run;
+        } else {
+          search += 1;
+        }
+      }
       if (end !== -1) {
         result += ' '.repeat(end + ticks - i);
         i = end + ticks;
         continue;
       }
+      result += line.slice(i, i + ticks);
+      i += ticks;
+      continue;
     }
     result += line[i];
     i += 1;
@@ -151,9 +169,13 @@ export function extractHeadingSlugs(content) {
       continue;
     }
     const base = slugifyHeading(match[1]);
-    const seen = counts.get(base) ?? 0;
+    let seen = counts.get(base) ?? 0;
+    let slug = seen === 0 ? base : `${base}-${seen}`;
+    while (slugs.has(slug)) {
+      seen += 1;
+      slug = `${base}-${seen}`;
+    }
     counts.set(base, seen + 1);
-    const slug = seen === 0 ? base : `${base}-${seen}`;
     slugs.add(slug);
   }
 

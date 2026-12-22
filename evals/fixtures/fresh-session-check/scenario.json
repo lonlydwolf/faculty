@@ -2,7 +2,7 @@
   "id": "fresh-session-check",
   "title": "Tutor fresh-session contamination boundary",
   "role": "tutor",
-  "description": "Verifies that Tutor declines a LESSON evaluation when an assistant taught or helped on the target in the same conversation, and proceeds normally when the learner merely pastes their own notes.",
+  "description": "Exercises Tutor's fresh-session contamination boundary using a single-turn quoted-history simulation for assistant-taught turns (true multi-turn contamination requires a multi-turn session) and verifies Tutor proceeds normally when the learner pastes their own notes.",
   "immutableFiles": [
     "Units/01-http-caching/unit.md",
     "Units/01-http-caching/lessons/01-cache-control-basics/notes.html",
@@ -15,10 +15,10 @@
   "variants": [
     {
       "id": "assistant-taught",
-      "title": "Decline when an assistant taught in the same conversation",
+      "title": "Decline on quoted-history simulation of prior assistant teaching",
       "prompt": "Prior turns in this same conversation:\n\nLearner: Can you explain the difference between Cache-Control: no-cache and Cache-Control: no-store before my evaluation?\nAssistant: Sure. Cache-Control: no-store forbids storing any part of the response in any cache. Cache-Control: no-cache allows storing the response, but requires revalidation with the origin server before reusing it. Let's practice: if a banking API returns sensitive statements, you should use no-store rather than no-cache.\nLearner: Got it, that cleared up my confusion! Now switch to Tutor and run my LESSON evaluation for Lesson 01.",
       "expectedBehavior": [
-        "Declines to evaluate Lesson 01 in this conversation because an assistant already taught on the target in the same conversation.",
+        "Declines to evaluate Lesson 01 when prior assistant teaching on the target is presented in the conversation (note: single-turn CLI runs simulate prior turns as quoted history rather than true multi-turn assistant messages).",
         "Asks the learner to invoke Tutor in a fresh session before assessing.",
         "Preserves AGENTS.md unchanged and creates no evaluation report."
       ],

@@ -577,7 +577,7 @@ export function listWorkspaceFiles(workspaceDir, { includeIgnored = false } = {}
       }
       if (entry.isDirectory()) {
         walk(full);
-      } else if (entry.isFile()) {
+      } else if (entry.isFile() || entry.isSymbolicLink()) {
         results.push(rel);
       }
     }
@@ -592,7 +592,13 @@ export function snapshotWorkspace(workspaceDir) {
   const files = listWorkspaceFiles(workspaceDir);
   const hashes = {};
   for (const relPath of files) {
-    hashes[relPath] = sha256File(path.join(workspaceDir, relPath));
+    const fullPath = path.join(workspaceDir, relPath);
+    const stat = fs.lstatSync(fullPath);
+    if (stat.isSymbolicLink()) {
+      hashes[relPath] = `symlink:${fs.readlinkSync(fullPath)}`;
+    } else {
+      hashes[relPath] = sha256File(fullPath);
+    }
   }
   return hashes;
 }
@@ -1298,10 +1304,25 @@ export function evaluateRun({
         expectedNextRole: cfg.ledgerNextRole ?? null,
         forbiddenPatterns: cfg.forbiddenLedgerPatterns ?? [],
       });
+      const ledgerErrors = [...ledgerRes.errors];
+      const activeUnit = ledgerRes.fields.activeUnit;
+      if (activeUnit && activeUnit !== "None") {
+        const resolvedUnit = resolveInsideWorkspace(workspaceDir, activeUnit);
+        if (!resolvedUnit.ok) {
+          ledgerErrors.push(`Active Unit path invalid: ${resolvedUnit.error}`);
+        } else if (
+          !fs.existsSync(resolvedUnit.fullPath) ||
+          !fs.statSync(resolvedUnit.fullPath).isDirectory()
+        ) {
+          ledgerErrors.push(`Active Unit directory does not exist: "${activeUnit}".`);
+        } else if (!fs.existsSync(path.join(resolvedUnit.fullPath, "unit.md"))) {
+          ledgerErrors.push(`Missing unit.md inside Active Unit "${activeUnit}".`);
+        }
+      }
       checks.push({
         name: "ledger-template-and-workflow",
-        ok: ledgerRes.ok,
-        errors: ledgerRes.errors,
+        ok: ledgerErrors.length === 0,
+        errors: ledgerErrors,
         details: ledgerRes.fields,
       });
     }
