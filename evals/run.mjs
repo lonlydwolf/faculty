@@ -330,6 +330,10 @@ function runDryRun(opts) {
   }
 }
 
+const activeChildren = new Set();
+let terminatingSignalCode = null;
+let terminateForceTimer = null;
+
 function signalProcessTree(child, signal) {
   if (process.platform !== "win32" && typeof child.pid === "number") {
     try {
@@ -344,6 +348,54 @@ function signalProcessTree(child, signal) {
   } catch {
     // Ignore if already exited.
   }
+}
+
+export function installSignalHandlers({ killGraceMs = 500 } = {}) {
+  const signalExitCodes = {
+    SIGHUP: 129,
+    SIGINT: 130,
+    SIGTERM: 143,
+  };
+
+  const handlers = {};
+  for (const [sig, code] of Object.entries(signalExitCodes)) {
+    const handler = () => {
+      if (terminatingSignalCode !== null) return;
+      terminatingSignalCode = code;
+
+      if (activeChildren.size === 0) {
+        process.exit(code);
+        return;
+      }
+
+      for (const child of activeChildren) {
+        signalProcessTree(child, "SIGTERM");
+      }
+
+      terminateForceTimer = setTimeout(() => {
+        for (const child of activeChildren) {
+          signalProcessTree(child, "SIGKILL");
+        }
+        process.exit(code);
+      }, killGraceMs);
+    };
+    handlers[sig] = handler;
+    process.on(sig, handler);
+  }
+
+  const exitHandler = () => {
+    for (const child of activeChildren) {
+      signalProcessTree(child, "SIGKILL");
+    }
+  };
+  process.on("exit", exitHandler);
+
+  return () => {
+    for (const [sig, handler] of Object.entries(handlers)) {
+      process.off(sig, handler);
+    }
+    process.off("exit", exitHandler);
+  };
 }
 
 export function executeChild({
@@ -369,12 +421,26 @@ export function executeChild({
       stdio: ["ignore", "pipe", "pipe"],
       env,
     });
+    activeChildren.add(child);
 
     function finish({ exitCode, signal }) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       if (killTimer) clearTimeout(killTimer);
+      if (timedOut || terminatingSignalCode !== null) {
+        // Ensure no SIGTERM-ignoring grandchild in the process group survives
+        // to mutate the workspace or keep running after abort/timeout.
+        signalProcessTree(child, "SIGKILL");
+      }
+      activeChildren.delete(child);
+      if (terminatingSignalCode !== null) {
+        if (activeChildren.size === 0) {
+          if (terminateForceTimer) clearTimeout(terminateForceTimer);
+          process.exit(terminatingSignalCode);
+        }
+        return;
+      }
       resolve({
         exitCode,
         signal,
@@ -558,6 +624,8 @@ async function runLiveScenario(opts) {
 }
 
 async function main() {
+  installSignalHandlers();
+
   let opts;
   try {
     opts = parseArgs(process.argv.slice(2));

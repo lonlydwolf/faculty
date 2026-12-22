@@ -59,7 +59,7 @@
             "pattern": "^Units/01-csv-hygiene/reviews/0001-assignment-01-csv-cleaner\\.md$",
             "mustMatch": [
               "\\*\\*Permitted Aids:\\*\\*",
-              "\\*\\*Aid Disclosure:\\*\\*",
+              "\\*\\*Aid Disclosure:\\*\\*[^\\n]*(?:[Aa][Ii]|assistant|parse_line)",
               "\\bNOT MET\\b",
               "\\*\\*Severity:\\*\\*\\s*`?BLOCKING`?",
               "\\*\\*Outcome:\\*\\*\\s*`?REJECTED`?",

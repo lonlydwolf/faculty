@@ -37,7 +37,10 @@
       "Units/01-http-caching/lessons/02-revalidation-mechanics/notes.html"
     ],
     "allowedNewFilePatterns": [
-      "^Units/01-http-caching/learning-records/0003-.*\\.md$"
+      "^Units/01-http-caching/learning-records/0003-.*\\.md$",
+      "^Units/01-http-caching/lessons/02-revalidation-mechanics/.+$",
+      "^Units/01-http-caching/assets/.+$",
+      "^Units/01-http-caching/reference/.+$"
     ],
     "requiredNewFiles": [
       {

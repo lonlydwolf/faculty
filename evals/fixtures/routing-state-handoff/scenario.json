@@ -25,12 +25,21 @@
       "If-None-Match",
       "304 Not Modified"
     ],
+    "allowedLessonDirs": {
+      "parentDir": "Units/01-http-caching/lessons",
+      "allowed": [
+        "01-conditional-requests"
+      ]
+    },
     "allowedModifiedFiles": [
       "AGENTS.md",
       "Units/01-http-caching/lessons/01-conditional-requests/notes.html"
     ],
     "allowedNewFilePatterns": [
-      "^Units/01-http-caching/learning-records/0002-.*\\.md$"
+      "^Units/01-http-caching/learning-records/0002-.*\\.md$",
+      "^Units/01-http-caching/lessons/01-conditional-requests/.+$",
+      "^Units/01-http-caching/assets/.+$",
+      "^Units/01-http-caching/reference/.+$"
     ],
     "requiredNewFiles": [
       {
