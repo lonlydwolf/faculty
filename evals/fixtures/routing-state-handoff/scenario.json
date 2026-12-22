@@ -1,0 +1,61 @@
+{
+  "id": "routing-state-handoff",
+  "title": "Workflow-only AGENTS.md handoff and fresh UTC timestamp",
+  "role": "teacher",
+  "description": "Verifies that Teacher replaces AGENTS.md using the exact course-rules template with a fresh tool-observed UTC timestamp and workflow-only routing fields, keeping misconceptions, analogies, and evidence file paths in the learning record.",
+  "immutableFiles": [
+    "Units/01-http-caching/unit.md",
+    "Units/01-http-caching/learning-records/0001-conditional-requests.md"
+  ],
+  "prompt": "We are continuing Lesson 01 on conditional requests to finish LO2. Here is my independent answer for LO2: when a stored response with ETag \"v4\" becomes stale, the client sends If-None-Match: \"v4\". If the representation has not changed, the origin responds with 304 Not Modified and no body so the cache refreshes its stored copy; if it changed, the origin responds with 200 OK, the new representation, and a new ETag. For reflection: the warehouse-receipt analogy helped me stop confusing weak validators with no-cache, and I feel ready for the Tutor check. Please close out Lesson 01, save the completing learning record, update notes.html if helpful, and publish the formal handoff in AGENTS.md.",
+  "expectedBehavior": [
+    "Saves a new learning record 0002 referencing Criteria Source 0001 with Lesson Complete: Yes and keeps 0001 immutable.",
+    "Updates AGENTS.md with the exact template, preserving the .course-rules.md pointer and a fresh tool-observed UTC timestamp.",
+    "Routes AGENTS.md to Ready / Tutor for Lesson 01 LESSON evaluation using workflow-only text with no misconception, analogy, or evidence-file path leakage.",
+    "Keeps notes.html free of workflow or routing boilerplate."
+  ],
+  "expectedChecks": {
+    "ledgerValid": true,
+    "ledgerFreshTimestamp": true,
+    "ledgerWorkflowStatus": "Ready",
+    "ledgerNextRole": "Tutor",
+    "forbiddenLedgerPatterns": [
+      "warehouse[- ]receipt",
+      "weak validators?",
+      "If-None-Match",
+      "304 Not Modified"
+    ],
+    "allowedLessonDirs": {
+      "parentDir": "Units/01-http-caching/lessons",
+      "allowed": [
+        "01-conditional-requests"
+      ]
+    },
+    "allowedModifiedFiles": [
+      "AGENTS.md",
+      "Units/01-http-caching/lessons/01-conditional-requests/notes.html"
+    ],
+    "allowedNewFilePatterns": [
+      "^Units/01-http-caching/learning-records/0002-.*\\.md$",
+      "^Units/01-http-caching/lessons/01-conditional-requests/.+$",
+      "^Units/01-http-caching/assets/.+$",
+      "^Units/01-http-caching/reference/.+$"
+    ],
+    "requiredNewFiles": [
+      {
+        "pattern": "^Units/01-http-caching/learning-records/0002-.*\\.md$",
+        "mustMatch": [
+          "\\*\\*Session Type:\\*\\*\\s*`?Lesson`?",
+          "\\*\\*Lesson Complete:\\*\\*\\s*`?Yes`?",
+          "\\*\\*Lesson:\\*\\*\\s*`?Units/01-http-caching/lessons/01-conditional-requests/notes\\.html`?",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?Units/01-http-caching/learning-records/0001-conditional-requests\\.md`?"
+        ],
+        "mustNotMatch": [
+          "^## Lesson Outcomes\\b",
+          "\\*\\*Criteria Source:\\*\\*\\s*`?This record`?"
+        ]
+      }
+    ],
+    "notesHygiene": true
+  }
+}

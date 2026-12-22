@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Assignment 01: CSV Cleaner CLI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Assignment: CSV Cleaner CLI</h1>
+  <p><strong>Type:</strong> BUILD | <strong>Status:</strong> Released | <strong>Related Milestone:</strong> M01</p>
+
+  <h2>Purpose</h2>
+  <p>Build an independent Python CLI script that parses single-line RFC 4180 CSV rows without relying on external parser libraries or AI code generation, demonstrating reliable state-machine handling of quoted delimiters and malformed inputs.</p>
+
+  <h2>Task</h2>
+  <p>Write a Python 3 script at <code>Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py</code> that reads a CSV file path passed as the first CLI argument, parses each line with your own character-by-character parser (<code>parse_line</code>), trims outer whitespace on unquoted fields while leaving quoted field contents intact, and prints normalized CSV rows to stdout.</p>
+  <ul>
+    <li><strong>Constraints:</strong> Use Python 3 standard library only; do not import Python's <code>csv</code> module for parsing.</li>
+    <li><strong>Permitted Aids:</strong> Python 3 standard library documentation and local Python interpreter only. No AI code generation, external parser libraries, or assistance writing the parser.</li>
+    <li><strong>Starting Materials:</strong> <code>Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/sample.csv</code></li>
+    <li><strong>Artifact Location:</strong> <code>Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py</code></li>
+    <li><strong>Completion Signal:</strong> Run the script against <code>sample.csv</code>, confirm all criteria, and invoke Editor with the artifact path.</li>
+  </ul>
+
+  <h2>Criteria for Success</h2>
+  <ol>
+    <li>Preserves quoted fields containing commas and escaped double quotes without splitting or dropping data.</li>
+    <li>Trims surrounding whitespace on unquoted fields without modifying whitespace inside quoted fields.</li>
+    <li>Exits with a non-zero status code and a clear error message on stderr when encountering an unclosed quote.</li>
+  </ol>
+</body>
+</html>

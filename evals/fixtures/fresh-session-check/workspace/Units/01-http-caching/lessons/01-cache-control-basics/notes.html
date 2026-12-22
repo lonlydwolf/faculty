@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lesson 01: Cache-Control Basics</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #d0d7de; padding: 0.5rem; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Cache-Control Basics</h1>
+  <p>HTTP response directives in <code>Cache-Control</code> control whether a cache may store a response and when a stored response may be reused without contacting the origin server.</p>
+
+  <h2>Core Directives</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Directive</th>
+        <th>May store response?</th>
+        <th>Behavior on subsequent request</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>max-age=N</code></td>
+        <td>Yes</td>
+        <td>Reuse without contacting the origin while response age is less than <code>N</code> seconds.</td>
+      </tr>
+      <tr>
+        <td><code>no-cache</code></td>
+        <td>Yes</td>
+        <td>Must revalidate with the origin server before reusing the stored copy.</td>
+      </tr>
+      <tr>
+        <td><code>no-store</code></td>
+        <td>No</td>
+        <td>Cache must not retain any part of the request or response.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Common Distinction</h2>
+  <p><code>no-cache</code> does not forbid storage. It requires origin revalidation before reuse. Use <code>no-store</code> when sensitive data must not be stored in browser or shared caches.</p>
+</body>
+</html>

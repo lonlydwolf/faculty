@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lesson 01: Parsing Quoted CSV Fields</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Parsing Quoted CSV Fields</h1>
+  <p>Splitting a CSV line on every comma fails whenever a quoted field contains a comma, such as <code>"Ada, Countess"</code>. A two-state scanner tracks whether the parser is currently inside or outside double quotes.</p>
+
+  <h2>State Transitions</h2>
+  <ul>
+    <li>Outside quotes: a comma ends the current field; an opening double quote enters quoted mode.</li>
+    <li>Inside quotes: a comma is ordinary data; two consecutive double quotes represent one literal double quote; a single double quote exits quoted mode.</li>
+    <li>End of line: if the scanner is still inside quotes, the row is malformed and must be rejected rather than silently truncated.</li>
+  </ul>
+</body>
+</html>

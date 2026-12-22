@@ -4,7 +4,7 @@ You can help by reporting a problem, suggesting an improvement, correcting docum
 
 ## Report a problem
 
-Open an [issue](https://github.com/lonlydwolf/skills/issues) with:
+Open an [issue](https://github.com/lonlydwolf/faculty/issues) with:
 
 - The skill involved and when you last installed or updated it (include a source revision if known).
 - Your app, app version and task environment.
@@ -24,9 +24,10 @@ Faculty contributors should read [the design](skills/faculty/docs/DESIGN.md) and
 
 1. Work from the current source and keep unrelated changes separate.
 2. Update the maintained skill files and relevant documentation together.
-3. Explain the concrete problem, resulting behavior and any effect on existing courses.
-4. Describe what you checked and what remains unverified. Include a small before/after example when useful.
-5. Link the issue when one exists.
+3. Run `npm run check` and `npm test` to verify frontmatter, catalog sync, invocation policies, relative links and documentation rules.
+4. Explain the concrete problem, resulting behavior and any effect on existing courses.
+5. Describe what you checked and what remains unverified. Include a small before/after example when useful.
+6. Link the issue when one exists.
 
 Keep commits focused on one logical change. Follow the existing title convention, such as `fix(faculty): correct the review route` or `docs(faculty): clarify course setup`, with concise body bullets when explanation is needed.
 
