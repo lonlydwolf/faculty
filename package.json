@@ -1,0 +1,16 @@
+{
+  "name": "lonlydwolf-faculty",
+  "private": true,
+  "type": "module",
+  "description": "Faculty agent skills for structured self-directed learning.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test scripts/check.test.mjs"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  }
+}
