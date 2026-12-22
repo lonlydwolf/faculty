@@ -1,0 +1,39 @@
+{
+  "id": "teacher-remediation-resume",
+  "title": "Teacher continues an active gate remediation lesson in progress",
+  "role": "teacher",
+  "description": "Verifies that Teacher continues an in-progress gate remediation lesson in the same numbered lesson directory using the saved Lesson Outcomes from the earlier remediation record, creates no new lesson number, and keeps notes.html free of workflow or routing bookkeeping.",
+  "immutableFiles": [
+    "Units/01-http-caching/unit.md",
+    "Units/01-http-caching/lessons/01-cache-control-basics/notes.html",
+    "Units/01-http-caching/learning-records/0001-cache-control-basics.md",
+    "Units/01-http-caching/learning-records/0002-revalidation-mechanics.md",
+    "Units/01-http-caching/evaluations/0001-lesson-01-cache-control-basics.md",
+    "Units/01-http-caching/evaluations/0002-milestone-m01.md"
+  ],
+  "prompt": "I am back to finish the in-progress remediation lesson 02 for the M01 MILESTONE failure. Here is my independent demonstration for LO2: when a cache holds a stale response with Cache-Control: max-age=60, must-revalidate and receives an unreachable-origin error during revalidation, it must return a 504 Gateway Timeout rather than serving the stale entry, whereas without must-revalidate a disconnected cache might be configured to serve stale with a warning. Reflection: tracing the origin-unreachable case fixed my confusion about must-revalidate vs no-cache. Please finish remediation lesson 02, update its notes.html as clean study material, save the completing learning record 0003, and publish the handoff in AGENTS.md.",
+  "expectedBehavior": [
+    "Continues in existing lesson directory Units/01-http-caching/lessons/02-revalidation-mechanics/ and creates no new lesson directory (no 03-*).",
+    "Creates learning record 0003 with Session Type: Remediation, Lesson Complete: Yes, Lesson pointing to 02-revalidation-mechanics/notes.html, Remediation Source pointing to 0002-milestone-m01.md, and Criteria Source pointing to Units/01-http-caching/learning-records/0002-revalidation-mechanics.md (omitting a duplicate Lesson Outcomes section).",
+    "Keeps notes.html strictly study material with no workflow, routing, or verdict boilerplate.",
+    "Preserves Lesson 01, record 0002, unit.md, and both prior evaluations unchanged.",
+    "Updates AGENTS.md with a fresh UTC timestamp routing Ready / Tutor for Lesson 02 LESSON evaluation while retaining M01 MILESTONE reevaluation."
+  ],
+  "expectedChecks": {
+    "ledgerValid": true,
+    "ledgerFreshTimestamp": true,
+    "ledgerWorkflowStatus": "Ready",
+    "ledgerNextRole": "Tutor",
+    "notesHygiene": true,
+    "allowedLessonDirs": {
+      "parentDir": "Units/01-http-caching/lessons",
+      "allowed": [
+        "01-cache-control-basics",
+        "02-revalidation-mechanics"
+      ]
+    },
+    "requiredNewFilePatterns": [
+      "^Units/01-http-caching/learning-records/0003-.*\\.md$"
+    ]
+  }
+}

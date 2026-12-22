@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lesson 01: Conditional Requests and ETags</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Conditional Requests and ETags</h1>
+  <p>An <code>ETag</code> header attaches an opaque validator string to a representation so a cache can ask the origin whether its stored copy is still current.</p>
+
+  <h2>Strong vs. Weak Validators</h2>
+  <p>A strong validator such as <code>"v4"</code> asserts byte-for-byte equivalence. A weak validator prefixed with <code>W/</code> (such as <code>W/"v4"</code>) indicates semantic equivalence even if minor byte differences exist.</p>
+
+  <h2>Revalidation Flow</h2>
+  <p>When a stored response needs revalidation, the client sends <code>If-None-Match</code> containing the stored <code>ETag</code>. If the representation still matches, the origin returns <code>304 Not Modified</code> without a body; otherwise it returns <code>200 OK</code> with the updated representation and validator.</p>
+</body>
+</html>

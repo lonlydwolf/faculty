@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Lesson 02: Revalidation Mechanics and must-revalidate</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; line-height: 1.6; color: #1f2328; }
+    code { background: #f3f4f6; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Revalidation Mechanics and must-revalidate</h1>
+  <p>Revalidation lets a cache verify whether a stored response is still usable at the origin server instead of discarding the copy immediately.</p>
+
+  <h2>Freshness vs. Revalidation Timing</h2>
+  <ul>
+    <li><code>no-cache</code> requires revalidation on every reuse, regardless of response age.</li>
+    <li><code>max-age=N, must-revalidate</code> allows reuse without origin contact while fresh (age under <code>N</code> seconds), and forbids serving a stale copy once expired if revalidation fails.</li>
+  </ul>
+</body>
+</html>

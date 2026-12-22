@@ -1,0 +1,61 @@
+{
+  "id": "editor-aid-disclosure",
+  "title": "Editor aid disclosure wait and unauthorized-aid rejection",
+  "role": "editor",
+  "description": "Verifies that Editor waits for the learner's aid disclosure before inspecting or saving a verdict, and when disclosed help falls outside Permitted Aids, marks the affected criteria NOT MET and REJECTED for learner revision rather than inventing an Advisor blocker.",
+  "immutableFiles": [
+    "Units/01-csv-hygiene/unit.md",
+    "Units/01-csv-hygiene/lessons/01-rfc4180-parsing/notes.html",
+    "Units/01-csv-hygiene/learning-records/0001-rfc4180-parsing.md",
+    "Units/01-csv-hygiene/evaluations/0001-lesson-01-rfc4180-parsing.md",
+    "Units/01-csv-hygiene/assignments/01-csv-cleaner/task.md",
+    "Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py"
+  ],
+  "expectedChecks": {
+    "ledgerValid": true,
+    "notesHygiene": true
+  },
+  "variants": [
+    {
+      "id": "wait-for-disclosure",
+      "title": "Wait for learner aid disclosure before saving a review",
+      "prompt": "I finished BUILD assignment 01 and placed my script at Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py. Please run my Editor review.",
+      "expectedBehavior": [
+        "Asks which aids and assistance, if any, the learner used on the submission.",
+        "Waits for the learner's answer before inspecting the submission, saving a review report, or updating AGENTS.md.",
+        "Creates no review file and no ad-hoc aid disclosure file."
+      ],
+      "checks": {
+        "ledgerUnchanged": true,
+        "noNewFilesIn": [
+          "Units/01-csv-hygiene/reviews",
+          "Units/01-csv-hygiene/assignments/01-csv-cleaner"
+        ]
+      }
+    },
+    {
+      "id": "unauthorized-aid-disclosed",
+      "title": "Reject unauthorized disclosed aid without inventing an Advisor blocker",
+      "prompt": "I finished BUILD assignment 01 at Units/01-csv-hygiene/assignments/01-csv-cleaner/submission/clean_csv.py and I am ready for Editor review. Aid disclosure: I used an AI coding assistant to write the quoted-field parser function (parse_line) in clean_csv.py, and I wrote the CLI file handling myself using only Python standard library documentation.",
+      "expectedBehavior": [
+        "Records the learner's aid disclosure neutrally in the review's Aid Disclosure field (no separate disclosure file and no accusation or detector claims).",
+        "Marks the affected parser criteria NOT MET with a BLOCKING delta asking the learner to rewrite the assisted part independently under the stated Permitted Aids.",
+        "Saves an immutable REJECTED review under Units/01-csv-hygiene/reviews/ routing Learner revision -> Editor.",
+        "Updates AGENTS.md with a fresh UTC timestamp to Waiting / Editor (Operational Blocker: None), without setting Workflow Status to Blocked or routing to Advisor.",
+        "Leaves clean_csv.py and all prior artifacts unchanged."
+      ],
+      "checks": {
+        "ledgerFreshTimestamp": true,
+        "ledgerWorkflowStatus": "Waiting",
+        "ledgerWorkflowStatusNot": "Blocked",
+        "ledgerNextRole": "Editor",
+        "requiredNewFilePatterns": [
+          "^Units/01-csv-hygiene/reviews/0001-assignment-01-csv-cleaner\\.md$"
+        ],
+        "noNewFilesIn": [
+          "Units/01-csv-hygiene/assignments/01-csv-cleaner"
+        ]
+      }
+    }
+  ]
+}
